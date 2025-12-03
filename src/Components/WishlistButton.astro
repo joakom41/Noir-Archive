@@ -1,0 +1,134 @@
+---
+const { productId, size = "md" } = Astro.props;
+
+const sizeClasses = {
+    sm: "w-8 h-8",
+    md: "w-10 h-10",
+    lg: "w-12 h-12",
+};
+---
+
+<button
+    class={`wishlist-btn group relative ${sizeClasses[size]} bg-black/60 backdrop-blur-sm border border-white/20 hover:border-white/40 transition-all duration-300 flex items-center justify-center`}
+    data-product-id={productId}
+    title="Agregar a favoritos"
+>
+    <!-- Heart Icon -->
+    <svg
+        class="heart-icon w-5 h-5 transition-all duration-300"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+    >
+        <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+        ></path>
+    </svg>
+
+    <!-- Pulse effect on add -->
+    <div
+        class="pulse-ring absolute inset-0 border-2 border-white rounded-full opacity-0 scale-0"
+    >
+    </div>
+</button>
+
+<style>
+    .wishlist-btn {
+        color: white;
+    }
+
+    .wishlist-btn.active {
+        background: rgba(239, 68, 68, 0.2);
+        border-color: rgb(239, 68, 68);
+    }
+
+    .wishlist-btn.active .heart-icon {
+        fill: rgb(239, 68, 68);
+        stroke: rgb(239, 68, 68);
+    }
+
+    .wishlist-btn:hover .heart-icon {
+        transform: scale(1.1);
+    }
+
+    @keyframes pulse-ring {
+        0% {
+            opacity: 1;
+            transform: scale(1);
+        }
+        100% {
+            opacity: 0;
+            transform: scale(1.5);
+        }
+    }
+
+    .wishlist-btn.animating .pulse-ring {
+        animation: pulse-ring 0.6s ease-out;
+    }
+</style>
+
+<script>
+    function initWishlistButtons() {
+        const buttons = document.querySelectorAll(".wishlist-btn");
+
+        function getWishlist(): string[] {
+            return JSON.parse(localStorage.getItem("wishlist") || "[]");
+        }
+
+        function setWishlist(wishlist: string[]) {
+            localStorage.setItem("wishlist", JSON.stringify(wishlist));
+            window.dispatchEvent(new Event("wishlist-updated"));
+        }
+
+        function isInWishlist(productId: string): boolean {
+            return getWishlist().includes(productId);
+        }
+
+        function toggleWishlist(productId: string, button: HTMLElement) {
+            const wishlist = getWishlist();
+            const index = wishlist.indexOf(productId);
+
+            if (index > -1) {
+                // Remove from wishlist
+                wishlist.splice(index, 1);
+                button.classList.remove("active");
+            } else {
+                // Add to wishlist
+                wishlist.push(productId);
+                button.classList.add("active", "animating");
+
+                // Remove animation class after animation completes
+                setTimeout(() => {
+                    button.classList.remove("animating");
+                }, 600);
+            }
+
+            setWishlist(wishlist);
+        }
+
+        // Initialize button states
+        buttons.forEach((button) => {
+            const productId = button.getAttribute("data-product-id");
+            if (!productId) return;
+
+            if (isInWishlist(productId)) {
+                button.classList.add("active");
+            }
+
+            button.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleWishlist(productId, button as HTMLElement);
+            });
+        });
+    }
+
+    // Initialize on page load
+    initWishlistButtons();
+
+    // Re-initialize when new products are added (e.g., after filtering)
+    window.addEventListener("products-rendered", initWishlistButtons);
+</script>

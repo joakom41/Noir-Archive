@@ -1,0 +1,248 @@
+---
+/**
+ * Alertas de Stock y Lista de Espera
+ * - Botón "Avisarme cuando llegue"
+ * - "Últimas unidades" badge
+ * - Captura email para notificación
+ */
+interface Props {
+  productId: string | number;
+  productName: string;
+  stock?: number;
+  lowStockThreshold?: number;
+}
+
+const { 
+  productId, 
+  productName,
+  stock = 0, 
+  lowStockThreshold = 5 
+} = Astro.props;
+
+const isOutOfStock = stock <= 0;
+const isLowStock = stock > 0 && stock <= lowStockThreshold;
+---
+
+<div class="stock-alert" data-product-id={productId} data-product-name={productName}>
+  <!-- Badge de Stock Bajo -->
+  {isLowStock && (
+    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-orange-700 rounded-full text-sm font-medium mb-4 animate-pulse">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+      </svg>
+      ¡Últimas {stock} unidades!
+    </div>
+  )}
+
+  <!-- Sin Stock - Formulario de Lista de Espera -->
+  {isOutOfStock && (
+    <div class="out-of-stock-container">
+      <div class="flex items-center gap-2 px-4 py-3 bg-red-50 text-red-700 rounded-xl mb-4">
+        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path>
+        </svg>
+        <span class="font-medium">Producto agotado</span>
+      </div>
+
+      <div id="waitlist-form-container" class="bg-gray-50 rounded-xl p-6">
+        <h4 class="font-semibold text-gray-900 mb-2">¿Te avisamos cuando vuelva?</h4>
+        <p class="text-sm text-gray-500 mb-4">Dejá tu email y te notificamos apenas esté disponible.</p>
+        
+        <form id="waitlist-form" class="space-y-3">
+          <div class="flex gap-2">
+            <input
+              type="email"
+              id="waitlist-email"
+              placeholder="tu@email.com"
+              class="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+              required
+            />
+            <button
+              type="submit"
+              class="px-6 py-3 bg-black text-white font-medium rounded-xl hover:bg-gray-800 transition-colors whitespace-nowrap"
+            >
+              Avisarme
+            </button>
+          </div>
+          
+          <label class="flex items-start gap-2 text-sm text-gray-500 cursor-pointer">
+            <input type="checkbox" id="waitlist-promo" class="mt-1 accent-black" />
+            <span>También quiero recibir ofertas y novedades</span>
+          </label>
+        </form>
+
+        <div id="waitlist-success" class="hidden text-center py-4">
+          <div class="inline-flex items-center justify-center w-12 h-12 bg-green-100 rounded-full mb-3">
+            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </div>
+          <h4 class="font-semibold text-gray-900 mb-1">¡Listo!</h4>
+          <p class="text-sm text-gray-500">Te avisaremos cuando esté disponible.</p>
+        </div>
+      </div>
+
+      <!-- Alternativas -->
+      <div class="mt-6">
+        <p class="text-sm text-gray-600 mb-3">Mientras tanto, mirá productos similares:</p>
+        <a href="/catalogo" class="inline-flex items-center gap-2 text-sm font-medium text-gray-900 hover:underline">
+          Ver catálogo completo
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+          </svg>
+        </a>
+      </div>
+    </div>
+  )}
+</div>
+
+<!-- Notificación de precio en Wishlist -->
+<div id="price-drop-banner" class="hidden fixed bottom-4 right-4 max-w-sm bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50">
+  <div class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-4 py-2 text-sm font-medium">
+    🎉 ¡Bajó de precio!
+  </div>
+  <div class="p-4">
+    <div class="flex gap-3">
+      <img id="price-drop-image" src="" alt="" class="w-16 h-16 object-cover rounded-lg" />
+      <div>
+        <h4 id="price-drop-name" class="font-medium text-gray-900 text-sm mb-1"></h4>
+        <div class="flex items-center gap-2">
+          <span id="price-drop-old" class="text-sm text-gray-400 line-through"></span>
+          <span id="price-drop-new" class="text-lg font-bold text-green-600"></span>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-2 mt-4">
+      <button id="price-drop-dismiss" class="flex-1 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+        Ahora no
+      </button>
+      <a id="price-drop-link" href="#" class="flex-1 py-2 bg-black text-white rounded-lg text-sm text-center hover:bg-gray-800 transition-colors">
+        Ver producto
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { supabase } from "../lib/supabase";
+
+  // Waitlist form
+  document.querySelectorAll('#waitlist-form').forEach(form => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const container = form.closest('.stock-alert');
+      const productId = container?.getAttribute('data-product-id');
+      const productName = container?.getAttribute('data-product-name');
+      const emailInput = form.querySelector('#waitlist-email') as HTMLInputElement;
+      const promoCheckbox = form.querySelector('#waitlist-promo') as HTMLInputElement;
+      const formContainer = document.getElementById('waitlist-form-container');
+      const successMsg = document.getElementById('waitlist-success');
+      
+      const email = emailInput?.value.trim();
+      if (!email) return;
+      
+      const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Guardando...';
+      }
+      
+      try {
+        // Guardar en Supabase (o localStorage como fallback)
+        // En producción: await supabase.from('waitlist').insert([{ email, product_id: productId, wants_promo: promoCheckbox?.checked }]);
+        
+        // Guardar localmente
+        const waitlist = JSON.parse(localStorage.getItem('product_waitlist') || '[]');
+        waitlist.push({
+          email,
+          productId,
+          productName,
+          wantsPromo: promoCheckbox?.checked,
+          createdAt: new Date().toISOString()
+        });
+        localStorage.setItem('product_waitlist', JSON.stringify(waitlist));
+        
+        // Mostrar éxito
+        formContainer?.classList.add('hidden');
+        successMsg?.classList.remove('hidden');
+        
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Hubo un error. Por favor intenta de nuevo.');
+        
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Avisarme';
+        }
+      }
+    });
+  });
+
+  // Verificar items en wishlist con cambios de precio
+  function checkPriceDrops() {
+    const wishlist = JSON.parse(localStorage.getItem('wishlist') || '[]');
+    const priceHistory = JSON.parse(localStorage.getItem('price_history') || '{}');
+    const products = (window as any).catalogProducts || [];
+    
+    for (const productId of wishlist) {
+      const product = products.find((p: any) => String(p.id) === String(productId));
+      if (!product) continue;
+      
+      const lastPrice = priceHistory[productId];
+      if (lastPrice && product.price < lastPrice) {
+        // ¡Bajó de precio!
+        showPriceDropNotification(product, lastPrice);
+        break; // Solo mostrar uno a la vez
+      }
+      
+      // Actualizar historial
+      priceHistory[productId] = product.price;
+    }
+    
+    localStorage.setItem('price_history', JSON.stringify(priceHistory));
+  }
+
+  function showPriceDropNotification(product: any, oldPrice: number) {
+    const banner = document.getElementById('price-drop-banner');
+    const image = document.getElementById('price-drop-image') as HTMLImageElement;
+    const name = document.getElementById('price-drop-name');
+    const oldPriceEl = document.getElementById('price-drop-old');
+    const newPriceEl = document.getElementById('price-drop-new');
+    const link = document.getElementById('price-drop-link') as HTMLAnchorElement;
+    const dismissBtn = document.getElementById('price-drop-dismiss');
+    
+    if (!banner) return;
+    
+    if (image) image.src = product.images?.[0] || product.image;
+    if (name) name.textContent = product.name;
+    if (oldPriceEl) oldPriceEl.textContent = `$${oldPrice.toLocaleString('es-AR')}`;
+    if (newPriceEl) newPriceEl.textContent = `$${product.price.toLocaleString('es-AR')}`;
+    if (link) link.href = `/catalogo/${product.slug}`;
+    
+    banner.classList.remove('hidden');
+    
+    dismissBtn?.addEventListener('click', () => {
+      banner.classList.add('hidden');
+    });
+    
+    // Auto-hide after 10 seconds
+    setTimeout(() => {
+      banner.classList.add('hidden');
+    }, 10000);
+  }
+
+  // Check on page load (with delay)
+  setTimeout(checkPriceDrops, 2000);
+</script>
+
+<style>
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+  .animate-pulse {
+    animation: pulse 2s ease-in-out infinite;
+  }
+</style>
+

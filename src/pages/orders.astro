@@ -1,0 +1,228 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Navbar from "../Components/Navbar.astro";
+import CartDrawer from "../Components/CartDrawer.astro";
+---
+
+<Layout title="Mis Pedidos">
+  <Navbar slot="header" />
+
+  <section class="min-h-screen py-12 px-4">
+    <div class="max-w-6xl mx-auto">
+      <h1 class="text-4xl font-bold mb-8">Mis Pedidos</h1>
+
+      <div id="loading" class="text-center py-20">
+        <div
+          class="animate-spin rounded-full h-12 w-12 border-b-2 border-black mx-auto mb-4"
+        >
+        </div>
+        <p class="text-gray-600">Cargando pedidos...</p>
+      </div>
+
+      <div id="orders-container" class="hidden space-y-6"></div>
+
+      <div id="empty-state" class="hidden text-center py-20">
+        <svg
+          class="w-24 h-24 mx-auto mb-6 text-gray-300"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+          ></path>
+        </svg>
+        <h2 class="text-2xl font-semibold text-gray-900 mb-2">
+          No tienes pedidos
+        </h2>
+        <p class="text-gray-600 mb-8">Aún no has realizado ninguna compra</p>
+        <a
+          href="/catalogo"
+          class="inline-block bg-black text-white px-8 py-3 rounded-lg font-medium hover:bg-gray-800 transition-colors"
+        >
+          Explorar Productos
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <CartDrawer slot="overlays" />
+</Layout>
+
+<script>
+  import { supabase } from "../lib/supabase";
+
+  const statusColors: Record<string, string> = {
+    pending: "bg-yellow-100 text-yellow-800 border-yellow-300",
+    processing: "bg-blue-100 text-blue-800 border-blue-300",
+    shipped: "bg-purple-100 text-purple-800 border-purple-300",
+    delivered: "bg-green-100 text-green-800 border-green-300",
+    cancelled: "bg-red-100 text-red-800 border-red-300",
+  };
+
+  const statusLabels: Record<string, string> = {
+    pending: "Pendiente",
+    processing: "Procesando",
+    shipped: "Enviado",
+    delivered: "Entregado",
+    cancelled: "Cancelado",
+  };
+
+  async function loadOrders() {
+    const loading = document.getElementById("loading");
+    const container = document.getElementById("orders-container");
+    const emptyState = document.getElementById("empty-state");
+
+    try {
+      // Get authenticated user
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        window.location.href = "/auth";
+        return;
+      }
+
+      // Fetch user's orders
+      const { data: orders, error } = await supabase
+        .from("orders")
+        .select("*, order_items(*)")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      console.log("Orders:", orders, error);
+
+      if (error) throw error;
+
+      // Hide loading
+      if (loading) loading.classList.add("hidden");
+
+      if (!orders || orders.length === 0) {
+        if (emptyState) emptyState.classList.remove("hidden");
+        return;
+      }
+
+      // Show orders
+      if (container) {
+        container.classList.remove("hidden");
+        container.innerHTML = orders
+          .map(
+            (order: any) => `
+          <div class="bg-white rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+              <div>
+                <p class="text-sm text-gray-600">Pedido #${order.id.slice(0, 8)}</p>
+                <p class="text-xs text-gray-500 mt-1">
+                  ${new Date(order.created_at).toLocaleDateString("es-ES", {
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </p>
+              </div>
+              <span class="px-4 py-2 rounded-full text-sm font-medium border ${statusColors[order.status] || "bg-gray-100 text-gray-800 border-gray-300"}">
+                ${statusLabels[order.status] || order.status}
+              </span>
+            </div>
+
+            <!-- Items -->
+            <div class="p-6">
+              <div class="space-y-4 mb-6">
+                ${order.order_items
+                  ?.map(
+                    (item: any) => `
+                  <div class="flex items-center gap-4">
+                    <img
+                      src="${item.product_image || "/placeholder.jpg"}"
+                      alt="${item.product_name}"
+                      class="w-20 h-20 object-cover rounded-lg"
+                    />
+                    <div class="flex-1">
+                      <p class="font-medium text-gray-900">${item.product_name}</p>
+                      <p class="text-sm text-gray-600">
+                        ${item.size ? `Talla: ${item.size}` : ""}
+                        ${item.color ? ` • Color: ${item.color}` : ""}
+                      </p>
+                      <p class="text-sm text-gray-600">Cantidad: ${item.quantity}</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="font-semibold text-gray-900">$${item.product_price.toFixed(2)}</p>
+                      <p class="text-sm text-gray-600">Subtotal: $${item.subtotal.toFixed(2)}</p>
+                    </div>
+                  </div>
+                `,
+                  )
+                  .join("")}
+              </div>
+
+              <!-- Total and Actions -->
+              <div class="border-t border-gray-200 pt-4 flex items-center justify-between">
+                <div>
+                  <p class="text-sm text-gray-600">Total del pedido</p>
+                  <p class="text-2xl font-bold text-gray-900">$${order.total.toFixed(2)}</p>
+                </div>
+                <div class="flex gap-3">
+                  ${
+                    order.status === "pending" || order.status === "processing"
+                      ? `
+                    <button
+                      onclick="cancelUserOrder('${order.id}')"
+                      class="px-6 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
+                    >
+                      Cancelar
+                    </button>
+                  `
+                      : ""
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        `,
+          )
+          .join("");
+      }
+    } catch (error: any) {
+      console.error("Error loading orders:", error);
+
+      if (loading) loading.classList.add("hidden");
+      if (emptyState) {
+        emptyState.classList.remove("hidden");
+        const emptyH2 = emptyState.querySelector("h2");
+        const emptyP = emptyState.querySelector("p");
+        if (emptyH2) emptyH2.textContent = "Error al cargar pedidos";
+        if (emptyP) emptyP.textContent = error.message;
+      }
+    }
+  }
+
+  // Cancel order function
+  (window as any).cancelUserOrder = async (orderId: string) => {
+    if (!confirm("¿Estás seguro de que deseas cancelar este pedido?")) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("orders")
+        .update({ status: "cancelled" })
+        .eq("id", orderId);
+
+      if (error) throw error;
+
+      alert("Pedido cancelado exitosamente");
+      window.location.reload();
+    } catch (error) {
+      console.error("Error cancelling order:", error);
+      alert("Error al cancelar el pedido");
+    }
+  };
+
+  // Load orders when page loads
+  loadOrders();
+</script>

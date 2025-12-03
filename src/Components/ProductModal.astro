@@ -1,0 +1,885 @@
+<div
+  id="product-modal"
+  class="fixed inset-0 hidden z-[200] pointer-events-none"
+  aria-labelledby="modal-title"
+  role="dialog"
+  aria-modal="false"
+>
+  <!-- Backdrop oscuro con blur suave - NO bloquea interacciones -->
+  <div
+    id="pm-backdrop"
+    class="absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity opacity-0 pointer-events-none"
+  >
+  </div>
+
+  <div class="absolute inset-0 flex items-center justify-center p-4 py-8 pointer-events-none">
+    <!-- Noise & Texture Overlay -->
+    <div
+      class="fixed inset-0 bg-noise opacity-[0.05] pointer-events-none z-10 mix-blend-overlay"
+    >
+    </div>
+    <div
+      class="fixed inset-0 opacity-20 pointer-events-none z-10 brightness-50"
+      style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 400 400%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.9%22 numOctaves=%224%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E');"
+    >
+    </div>
+
+    <!-- Floating UI Container -->
+    <div
+      id="pm-panel"
+      class="relative z-20 w-full max-w-[900px] h-[700px] grid grid-cols-12 border border-white/10 bg-black/90 backdrop-blur-xl transform scale-95 opacity-0 transition-all duration-300 pointer-events-auto shadow-2xl"
+    >
+      <!-- Decorative Corner Markers -->
+      <div
+        class="absolute -top-1 -left-1 w-2 h-2 border-t border-l border-white/40"
+      >
+      </div>
+      <div
+        class="absolute -top-1 -right-1 w-2 h-2 border-t border-r border-white/40"
+      >
+      </div>
+      <div
+        class="absolute -bottom-1 -left-1 w-2 h-2 border-b border-l border-white/40"
+      >
+      </div>
+      <div
+        class="absolute -bottom-1 -right-1 w-2 h-2 border-b border-r border-white/40"
+      >
+      </div>
+
+      <!-- Grid Intersection Markers -->
+      <div
+        class="absolute top-0 left-[25%] w-2 h-2 -ml-1 -mt-1 border-t border-l border-white/20"
+      >
+      </div>
+      <div
+        class="absolute bottom-0 left-[25%] w-2 h-2 -ml-1 -mb-1 border-b border-l border-white/20"
+      >
+      </div>
+      <div
+        class="absolute top-0 right-[25%] w-2 h-2 -mr-1 -mt-1 border-t border-r border-white/20"
+      >
+      </div>
+      <div
+        class="absolute bottom-0 right-[25%] w-2 h-2 -mr-1 -mb-1 border-b border-r border-white/20"
+      >
+      </div>
+
+      <!-- Left Column: Structured Data -->
+      <div
+        class="col-span-3 border-r border-white/10 flex flex-col relative bg-white/[0.01]"
+      >
+        <!-- Header Block -->
+        <div class="p-6 border-b border-white/10 relative">
+          <!-- Technical Barcode -->
+          <div class="absolute top-2 right-2 opacity-20">
+            <div class="flex gap-[1px] h-3" id="pm-barcode"></div>
+          </div>
+          <h1
+            class="text-[10px] font-mono tracking-[0.2em] text-neutral-400 uppercase flex items-center gap-2"
+          >
+            <span class="w-1 h-1 bg-white rounded-full"></span>
+            PRODUCTO
+          </h1>
+        </div>
+
+        <!-- Stretched Title Block -->
+        <div
+          class="flex-1 flex flex-col justify-center px-6 relative overflow-hidden"
+        >
+          <div class="absolute top-0 left-6 w-[1px] h-full bg-white/5"></div>
+          <!-- Background Coordinates -->
+          <div
+            class="absolute top-1/2 -right-4 rotate-90 text-[6px] text-neutral-700 font-mono"
+          >
+            TIENDA ROPA / COLLECTION
+          </div>
+          <h2
+            id="pm-title"
+            class="text-[2.5rem] leading-[0.9] font-serif text-white scale-y-[2.5] origin-left opacity-90 mix-blend-difference z-10 mb-4"
+          >
+          </h2>
+          <p
+            class="font-script text-xl text-white/60 mt-6 ml-2 -rotate-2 origin-left"
+          >
+            Premium Collection
+          </p>
+        </div>
+
+        <!-- Footer Data Block -->
+        <div
+          class="p-6 border-t border-white/10 grid grid-cols-2 gap-4 relative"
+        >
+          <!-- Decorative Crosshair -->
+          <div
+            class="absolute top-0 left-1/2 -ml-[3px] -mt-[3px] text-white/20"
+          >
+            +
+          </div>
+          <div class="space-y-1">
+            <p
+              class="text-[8px] text-neutral-600 uppercase tracking-wider flex items-center gap-1"
+            >
+              <span class="w-1 h-1 bg-neutral-700 rounded-full"></span>Price
+            </p>
+            <p
+              id="pm-price-left"
+              class="text-[10px] font-mono text-neutral-300 border-l border-white/20 pl-2"
+            >
+            </p>
+          </div>
+          <div class="space-y-1">
+            <p
+              class="text-[8px] text-neutral-600 uppercase tracking-wider flex items-center gap-1"
+            >
+              <span class="w-1 h-1 bg-neutral-700 rounded-full"></span>Stock
+            </p>
+            <p
+              id="pm-stock-left"
+              class="text-[10px] font-mono text-neutral-300 border-l border-white/20 pl-2"
+            >
+              AVAILABLE
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: The Artifact (Product) -->
+      <div
+        class="col-span-6 relative group perspective-1000 border-r border-white/10 bg-white/[0.02]"
+        id="product-center"
+      >
+        <!-- Grid Lines Overlay -->
+        <div
+          class="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"
+        >
+        </div>
+
+        <!-- Scanning Line Animation -->
+        <div
+          class="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent h-[10%] z-30 pointer-events-none animate-scan"
+        >
+        </div>
+
+        <!-- Image Container -->
+        <div
+          class="relative w-full h-full flex items-center justify-center overflow-hidden p-4 transition-all duration-800"
+        >
+          <div class="relative w-full h-full shadow-2xl shadow-black/50">
+            <img
+              id="pm-image"
+              src=""
+              alt="Producto"
+              class="w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-105"
+            />
+            <!-- Glitch Overlay on Hover -->
+            <div
+              class="absolute inset-0 bg-white/5 mix-blend-overlay opacity-0 group-hover:opacity-100 transition-opacity duration-100"
+            >
+            </div>
+
+            <!-- Corner Brackets to Image -->
+            <div
+              class="absolute top-4 left-4 w-4 h-4 border-t border-l border-white/30"
+            >
+            </div>
+            <div
+              class="absolute bottom-4 right-4 w-4 h-4 border-b border-r border-white/30"
+            >
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Status -->
+        <div
+          class="absolute bottom-6 left-6 flex items-center gap-3 bg-black/40 backdrop-blur-sm px-3 py-1 border border-white/10"
+        >
+          <div class="flex gap-1">
+            <div class="w-0.5 h-2 bg-emerald-500"></div>
+            <div class="w-0.5 h-2 bg-white/20"></div>
+            <div class="w-0.5 h-2 bg-white/20"></div>
+            <div class="w-0.5 h-2 bg-white/20"></div>
+          </div>
+          <span
+            class="text-[8px] font-mono text-white/70 tracking-widest"
+            id="pm-status-text">SYSTEM_READY</span
+          >
+        </div>
+
+        <!-- Thumbnails at bottom -->
+        <div class="absolute bottom-6 right-6 flex gap-2" id="pm-thumbs"></div>
+      </div>
+
+      <!-- Right: Controls & Buy -->
+      <div class="col-span-3 flex flex-col relative bg-white/[0.01]">
+        <!-- Top Actions -->
+        <div
+          class="p-6 border-b border-white/10 flex justify-between items-center"
+        >
+          <span class="text-[8px] font-mono text-neutral-600">PRODUCT.V1</span>
+          <button
+            id="pm-close"
+            class="text-white/80 hover:text-white cursor-pointer transition-colors"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Color Selector Block -->
+        <div class="px-8 pt-6 pb-4 border-b border-white/10">
+          <p
+            class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] text-right pb-2 mb-3"
+          >
+            Color
+          </p>
+          <div id="pm-colors" class="flex flex-col items-end gap-2">
+            <!-- Se llena con JS -->
+          </div>
+        </div>
+
+        <!-- Size Selector Block -->
+        <div
+          class="flex-1 flex flex-col justify-center px-8 space-y-8 relative"
+        >
+          <!-- Vertical Guide Line -->
+          <div class="absolute right-6 top-0 h-full w-[1px] bg-white/5"></div>
+
+          <div class="space-y-4">
+            <p
+              class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] text-right border-b border-white/10 pb-2 mb-4"
+            >
+              Select Size
+            </p>
+            <div id="pm-sizes" class="flex flex-col items-end gap-2">
+              <!-- Se llena con JS -->
+            </div>
+          </div>
+
+          <!-- Price Block -->
+          <div class="text-right space-y-2 pt-8 border-t border-white/10">
+            <p
+              class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] flex justify-end gap-2 items-center"
+            >
+              <span class="w-1 h-1 bg-white/20 rounded-full animate-pulse"
+              ></span>
+              Unit Price
+            </p>
+            <div class="flex items-start justify-end gap-1">
+              <span class="text-xs font-mono text-neutral-400 mt-1">$</span>
+              <span
+                id="pm-price"
+                class="text-5xl font-serif text-white tracking-tighter"></span>
+            </div>
+          </div>
+
+          <!-- Stock Info -->
+          <div
+            id="pm-stock"
+            class="text-right text-[8px] font-mono text-neutral-500 h-4"
+          >
+          </div>
+        </div>
+
+        <!-- Buy Button Block -->
+        <button
+          id="pm-add"
+          class="h-20 border-t border-white/10 bg-white/5 hover:bg-white text-white hover:text-black transition-all duration-500 flex items-center justify-between px-8 group relative overflow-hidden"
+          disabled
+        >
+          <div
+            class="absolute inset-0 bg-white transform translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-in-out z-0"
+          >
+          </div>
+          <span
+            class="text-[10px] font-bold tracking-[0.3em] uppercase relative z-10"
+            >Add to Cart</span
+          >
+          <svg
+            class="w-4 h-4 transition-transform duration-500 group-hover:rotate-90 relative z-10"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 4v16m8-8H4"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes scan {
+    from {
+      top: -10%;
+    }
+    to {
+      top: 110%;
+    }
+  }
+
+  .animate-scan {
+    animation: scan 4s linear infinite;
+  }
+
+  .font-script {
+    font-family: "Brush Script MT", cursive;
+  }
+
+  .perspective-1000 {
+        id="product-center"
+      >
+        <!-- Grid Lines Overlay -->
+        <div
+          class="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"
+        >
+        </div>
+
+        <!-- Scanning Line Animation -->
+        <div
+          class="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent h-[10%] z-30 pointer-events-none animate-scan"
+        >
+        </div>
+
+        <!-- Image Container -->
+        <div
+          class="relative w-full h-full flex items-center justify-center overflow-hidden p-12 transition-all duration-800"
+        >
+          <div class="relative w-full h-full shadow-2xl shadow-black/50">
+            <img
+              id="pm-image"
+              src=""
+              alt="Producto"
+              class="w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-105"
+            />
+            <!-- Glitch Overlay on Hover -->
+            <div
+              class="absolute inset-0 bg-white/5 mix-blend-overlay opacity-0 group-hover:opacity-100 transition-opacity duration-100"
+            >
+            </div>
+
+            <!-- Corner Brackets to Image -->
+            <div
+              class="absolute top-4 left-4 w-4 h-4 border-t border-l border-white/30"
+            >
+            </div>
+            <div
+              class="absolute bottom-4 right-4 w-4 h-4 border-b border-r border-white/30"
+            >
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Status -->
+        <div
+          class="absolute bottom-6 left-6 flex items-center gap-3 bg-black/40 backdrop-blur-sm px-3 py-1 border border-white/10"
+        >
+          <div class="flex gap-1">
+            <div class="w-0.5 h-2 bg-emerald-500"></div>
+            <div class="w-0.5 h-2 bg-white/20"></div>
+            <div class="w-0.5 h-2 bg-white/20"></div>
+            <div class="w-0.5 h-2 bg-white/20"></div>
+          </div>
+          <span
+            class="text-[8px] font-mono text-white/70 tracking-widest"
+            id="pm-status-text">SYSTEM_READY</span
+          >
+        </div>
+
+        <!-- Thumbnails at bottom -->
+        <div class="absolute bottom-6 right-6 flex gap-2" id="pm-thumbs"></div>
+      </div>
+
+      <!-- Right: Controls & Buy -->
+      <div class="col-span-3 flex flex-col relative bg-white/[0.01]">
+        <!-- Top Actions -->
+        <div
+          class="p-6 border-b border-white/10 flex justify-between items-center"
+        >
+          <span class="text-[8px] font-mono text-neutral-600">PRODUCT.V1</span>
+          <button
+            id="pm-close"
+            class="text-white/80 hover:text-white cursor-pointer transition-colors"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Color Selector Block -->
+        <div class="px-8 pt-6 pb-4 border-b border-white/10">
+          <p
+            class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] text-right pb-2 mb-3"
+          >
+            Color
+          </p>
+          <div id="pm-colors" class="flex flex-col items-end gap-2">
+            <!-- Se llena con JS -->
+          </div>
+        </div>
+
+        <!-- Size Selector Block -->
+        <div
+          class="flex-1 flex flex-col justify-center px-8 space-y-8 relative"
+        >
+          <!-- Vertical Guide Line -->
+          <div class="absolute right-6 top-0 h-full w-[1px] bg-white/5"></div>
+
+          <div class="space-y-4">
+            <p
+              class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] text-right border-b border-white/10 pb-2 mb-4"
+            >
+              Select Size
+            </p>
+            <div id="pm-sizes" class="flex flex-col items-end gap-2">
+              <!-- Se llena con JS -->
+            </div>
+          </div>
+
+          <!-- Price Block -->
+          <div class="text-right space-y-2 pt-8 border-t border-white/10">
+            <p
+              class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] flex justify-end gap-2 items-center"
+            >
+              <span class="w-1 h-1 bg-white/20 rounded-full animate-pulse"
+              ></span>
+              Unit Price
+            </p>
+            <div class="flex items-start justify-end gap-1">
+              <span class="text-xs font-mono text-neutral-400 mt-1">$</span>
+              <span
+                id="pm-price"
+                class="text-5xl font-serif text-white tracking-tighter"></span>
+            </div>
+          </div>
+
+          <!-- Stock Info -->
+          <div
+            id="pm-stock"
+            class="text-right text-[8px] font-mono text-neutral-500 h-4"
+          >
+          </div>
+        </div>
+
+        <!-- Buy Button Block -->
+        <button
+          id="pm-add"
+          class="h-20 border-t border-white/10 bg-white/5 hover:bg-white text-white hover:text-black transition-all duration-500 flex items-center justify-between px-8 group relative overflow-hidden"
+          disabled
+        >
+          <div
+            class="absolute inset-0 bg-white transform translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-in-out z-0"
+          >
+          </div>
+          <span
+            class="text-[10px] font-bold tracking-[0.3em] uppercase relative z-10"
+            >Add to Cart</span
+          >
+          <svg
+            class="w-4 h-4 transition-transform duration-500 group-hover:rotate-90 relative z-10"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 4v16m8-8H4"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes scan {
+    from {
+      top: -10%;
+    }
+    to {
+      top: 110%;
+    }
+  }
+
+  .animate-scan {
+    animation: scan 4s linear infinite;
+  }
+
+  .font-script {
+    font-family: "Brush Script MT", cursive;
+  }
+
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+</style>
+
+<script>
+  const modal = document.getElementById("product-modal") as HTMLDivElement | null;
+  const backdrop = document.getElementById("pm-backdrop") as HTMLDivElement | null;
+  const panel = document.getElementById("pm-panel") as HTMLDivElement | null;
+  const closeBtn = document.getElementById("pm-close") as HTMLButtonElement | null;
+  const image = document.getElementById("pm-image") as HTMLImageElement | null;
+  const title = document.getElementById("pm-title") as HTMLHeadingElement | null;
+  const price = document.getElementById("pm-price") as HTMLSpanElement | null;
+  const priceLeft = document.getElementById("pm-price-left") as HTMLParagraphElement | null;
+  const stockLeft = document.getElementById("pm-stock-left") as HTMLParagraphElement | null;
+  const colorsContainer = document.getElementById("pm-colors") as HTMLDivElement | null;
+  const sizesContainer = document.getElementById("pm-sizes") as HTMLDivElement | null;
+  const stockDiv = document.getElementById("pm-stock") as HTMLDivElement | null;
+  const addBtn = document.getElementById("pm-add") as HTMLButtonElement | null;
+  const statusText = document.getElementById("pm-status-text") as HTMLSpanElement | null;
+  const thumbsContainer = document.getElementById("pm-thumbs") as HTMLDivElement | null;
+  const barcode = document.getElementById("pm-barcode") as HTMLDivElement | null;
+  const productCenter = document.getElementById("product-center") as HTMLDivElement | null;
+
+  interface Product {
+    id: string | number;
+    name: string;
+    price: number;
+    image?: string;
+    images?: string[];
+    description?: string;
+    sizes?: string[];
+    colors?: string[];
+    stock?: Record<string, number>;
+    slug?: string;
+  }
+
+  let currentProduct: Product | null = null;
+  let currentImageIndex = 0;
+  let selectedSize: string | null = null;
+  let selectedColor: string | null = null;
+  let isHovered = false;
+
+  // Generate random barcode
+  function generateBarcode() {
+    if (!barcode) return;
+    barcode.innerHTML = "";
+    for (let i = 0; i < 10; i++) {
+      const bar = document.createElement("div");
+      bar.className = `w-[1px] bg-white ${Math.random() > 0.5 ? "h-full" : "h-1/2"}`;
+      barcode.appendChild(bar);
+    }
+  }
+
+  function openModal(product: Product) {
+    currentProduct = product;
+    currentImageIndex = 0;
+    selectedSize = null;
+    selectedColor = null;
+
+    // Generate barcode
+    generateBarcode();
+
+    // Update title (split into two parts)
+    if (title) {
+      const nameParts = product.name.split(' ');
+      const firstPart = nameParts.slice(0, 2).join(' ');
+      const secondPart = nameParts.slice(2).join(' ') || 'STYLE';
+      title.innerHTML = `${firstPart}<br /><span class="text-neutral-600">${secondPart}</span>`;
+    }
+
+    // Update prices
+    if (price) price.textContent = product.price.toFixed(0);
+    if (priceLeft) priceLeft.textContent = `$${product.price.toFixed(2)}`;
+
+    // Update image
+    updateImage();
+
+    // Render thumbnails
+    renderThumbnails();
+
+    // Render selectors
+    renderColors();
+    renderSizes();
+    updateStock();
+
+    // Show modal with animation
+    if (modal) modal.classList.remove("hidden");
+    requestAnimationFrame(() => {
+      if (backdrop) backdrop.classList.remove("opacity-0");
+      if (panel) {
+        panel.classList.remove("scale-95", "opacity-0");
+        panel.classList.add("scale-100", "opacity-100");
+      }
+    });
+  }
+
+  function closeModal() {
+    if (backdrop) backdrop.classList.add("opacity-0");
+    if (panel) {
+      panel.classList.add("scale-95", "opacity-0");
+      panel.classList.remove("scale-100", "opacity-100");
+    }
+
+    setTimeout(() => {
+      if (modal) modal.classList.add("hidden");
+      currentProduct = null;
+    }, 300);
+  }
+
+  function updateImage() {
+    if (!currentProduct || !image) return;
+    const images = currentProduct.images || (currentProduct.image ? [currentProduct.image] : []);
+    if (images.length > 0) {
+      image.src = images[currentImageIndex];
+    }
+  }
+
+  function renderThumbnails() {
+    if (!currentProduct || !thumbsContainer) return;
+    const images = currentProduct.images || (currentProduct.image ? [currentProduct.image] : []);
+    thumbsContainer.innerHTML = "";
+
+    images.forEach((src: string, i: number) => {
+      const btn = document.createElement("button");
+      btn.className =
+        "w-12 h-12 border border-white/20 bg-black/40 backdrop-blur-sm overflow-hidden hover:border-white/40 transition-colors";
+      btn.innerHTML = `<img src="${src}" alt="" class="w-full h-full object-cover opacity-60 hover:opacity-100 transition-opacity" />`;
+      btn.addEventListener("click", () => {
+        currentImageIndex = i;
+        updateImage();
+      });
+      thumbsContainer.appendChild(btn);
+    });
+  }
+
+  function renderColors() {
+    if (!currentProduct?.colors || !colorsContainer) return;
+    colorsContainer.innerHTML = "";
+
+    currentProduct.colors.forEach((c: string) => {
+      const container = document.createElement("div");
+      container.className =
+        "group flex items-center gap-4 transition-all duration-300 cursor-pointer";
+      container.style.opacity = c === selectedColor ? "1" : "0.4";
+
+      const line = document.createElement("span");
+      line.className = "h-[1px] bg-white transition-all duration-300";
+      line.style.width = c === selectedColor ? "32px" : "0px";
+
+      const text = document.createElement("span");
+      text.className = "text-sm font-serif italic";
+      text.textContent = c;
+
+      container.appendChild(line);
+      container.appendChild(text);
+
+      container.addEventListener("click", () => {
+        selectedColor = c;
+        renderColors();
+        updateStock();
+      });
+
+      container.addEventListener("mouseenter", () => {
+        if (c !== selectedColor) {
+          line.style.width = "16px";
+          container.style.opacity = "0.8";
+        }
+      });
+
+      container.addEventListener("mouseleave", () => {
+        if (c !== selectedColor) {
+          line.style.width = "0px";
+          container.style.opacity = "0.4";
+        }
+      });
+
+      colorsContainer.appendChild(container);
+    });
+  }
+
+  function renderSizes() {
+    if (!currentProduct?.sizes || !sizesContainer) return;
+    sizesContainer.innerHTML = "";
+
+    currentProduct.sizes.forEach((sz: string) => {
+      const container = document.createElement("div");
+      container.className =
+        "group flex items-center gap-4 transition-all duration-300 cursor-pointer";
+      container.style.opacity = sz === selectedSize ? "1" : "0.4";
+
+      const line = document.createElement("span");
+      line.className = "h-[1px] bg-white transition-all duration-300";
+      line.style.width = sz === selectedSize ? "32px" : "0px";
+
+      const text = document.createElement("span");
+      text.className = "text-xl font-serif italic";
+      text.textContent = sz;
+
+      container.appendChild(line);
+      container.appendChild(text);
+
+      container.addEventListener("click", () => {
+        selectedSize = sz;
+        renderSizes();
+        updateStock();
+      });
+
+      container.addEventListener("mouseenter", () => {
+        if (sz !== selectedSize) {
+          line.style.width = "16px";
+          container.style.opacity = "0.8";
+        }
+      });
+
+      container.addEventListener("mouseleave", () => {
+        if (sz !== selectedSize) {
+          line.style.width = "0px";
+          container.style.opacity = "0.4";
+        }
+      });
+
+      sizesContainer.appendChild(container);
+    });
+  }
+
+  function updateStock() {
+    if (!currentProduct || !stockDiv || !addBtn) return;
+
+    // Si no hay tallas ni colores, habilitar directamente
+    const hasSizes = currentProduct.sizes && currentProduct.sizes.length > 0;
+    const hasColors = currentProduct.colors && currentProduct.colors.length > 0;
+
+    if (!hasSizes && !hasColors) {
+      // Producto sin variantes - usar stock simple
+      const qty = typeof currentProduct.stock === 'number' ? currentProduct.stock : 999;
+      if (qty > 0) {
+        stockDiv.textContent = `IN_STOCK (${qty})`;
+        if (stockLeft) stockLeft.textContent = `${qty} UNITS`;
+        if (statusText) statusText.textContent = "READY_TO_ADD";
+        addBtn.disabled = false;
+      } else {
+        stockDiv.textContent = `OUT_OF_STOCK`;
+        if (stockLeft) stockLeft.textContent = "UNAVAILABLE";
+        if (statusText) statusText.textContent = "UNAVAILABLE";
+        addBtn.disabled = true;
+      }
+      return;
+    }
+
+    // Si hay variantes pero no se han seleccionado
+    if ((hasSizes && !selectedSize) || (hasColors && !selectedColor)) {
+      stockDiv.textContent = "SELECT_OPTIONS";
+      if (stockLeft) stockLeft.textContent = "PENDING";
+      if (statusText) statusText.textContent = "AWAITING_INPUT";
+      addBtn.disabled = true;
+      return;
+    }
+
+    // Calcular stock según el tipo de dato
+    let qty = 0;
+    
+    if (typeof currentProduct.stock === 'object' && currentProduct.stock !== null) {
+      // Stock por variantes (objeto JSONB)
+      const key = `${selectedSize}|${selectedColor}`;
+      qty = currentProduct.stock[key] ?? 0;
+    } else if (typeof currentProduct.stock === 'number') {
+      // Stock simple (compartido entre todas las variantes)
+      qty = currentProduct.stock;
+    } else {
+      // Sin stock definido - asumir disponible
+      qty = 999;
+    }
+
+    if (qty > 0) {
+      stockDiv.textContent = `IN_STOCK (${qty})`;
+      if (stockLeft) stockLeft.textContent = `${qty} UNITS`;
+      if (statusText) statusText.textContent = "READY_TO_ADD";
+      addBtn.disabled = false;
+    } else {
+      stockDiv.textContent = `OUT_OF_STOCK`;
+      if (stockLeft) stockLeft.textContent = "UNAVAILABLE";
+      if (statusText) statusText.textContent = "UNAVAILABLE";
+      addBtn.disabled = true;
+    }
+  }
+
+  // Hover effect
+  if (productCenter) {
+    productCenter.addEventListener("mouseenter", () => {
+      isHovered = true;
+      productCenter.style.transform = "scale(0.98)";
+    });
+    productCenter.addEventListener("mouseleave", () => {
+      isHovered = false;
+      productCenter.style.transform = "scale(1)";
+    });
+  }
+
+  // Event Listeners
+  closeBtn?.addEventListener("click", closeModal);
+  // El backdrop ya no cierra el modal - permite interacción con el fondo
+
+  addBtn?.addEventListener("click", () => {
+    if (!currentProduct || !selectedSize || !selectedColor) return;
+
+    const item = {
+      id: currentProduct.id,
+      name: currentProduct.name,
+      price: currentProduct.price,
+      image: currentProduct.images?.[0] || currentProduct.image,
+      size: selectedSize,
+      color: selectedColor,
+      qty: 1,
+    };
+
+    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    const i = cart.findIndex(
+      (x: any) => x.id === item.id && x.size === item.size && x.color === item.color,
+    );
+    if (i >= 0) cart[i].qty += 1;
+    else cart.push(item);
+
+    localStorage.setItem("cart", JSON.stringify(cart));
+    window.dispatchEvent(new Event("cart-updated"));
+
+    if (statusText) statusText.textContent = "ADDED_SUCCESS";
+    setTimeout(() => {
+      if (statusText) statusText.textContent = "SYSTEM_READY";
+    }, 2000);
+
+    window.dispatchEvent(new Event("open-cart"));
+  });
+
+  // Listen for open-product event
+  window.addEventListener("open-product", (e: Event) => {
+    const customEvent = e as CustomEvent<Product>;
+    openModal(customEvent.detail);
+  });
+
+  // Close with ESC
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal && !modal.classList.contains("hidden")) {
+      closeModal();
+    }
+  });
+</script>

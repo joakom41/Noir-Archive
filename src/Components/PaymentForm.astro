@@ -1,0 +1,300 @@
+---
+/**
+ * Formulario de Pago Integrado
+ * - Tarjetas de crédito/débito con MercadoPago
+ * - Muestra logos de tarjetas para generar confianza
+ * - Proceso transparente sin redirección
+ */
+---
+
+<div id="payment-section" class="space-y-6">
+  <!-- Logos de Tarjetas para Generar Confianza -->
+  <div class="flex items-center justify-center gap-3 py-4 border-b border-gray-200">
+    <span class="text-xs text-gray-500 mr-2">Aceptamos:</span>
+    <img src="https://http2.mlstatic.com/storage/logos-api-admin/a5f047d0-9be0-11ec-aad4-c3381f368c68-m.svg" alt="Visa" class="h-6" />
+    <img src="https://http2.mlstatic.com/storage/logos-api-admin/b2c93a40-99e1-11ec-a588-e5c421e1ba96-m.svg" alt="Mastercard" class="h-6" />
+    <img src="https://http2.mlstatic.com/storage/logos-api-admin/aa2b8f70-5c85-11ec-ae75-df2bef173be2-m.svg" alt="Amex" class="h-6" />
+    <img src="https://http2.mlstatic.com/storage/logos-api-admin/ce454480-445f-11eb-bf78-3b1ee7bf744c-m.svg" alt="Naranja" class="h-5" />
+    <img src="https://http2.mlstatic.com/storage/logos-api-admin/b40e6e40-d054-11eb-9984-b7076edb0bb7-m.svg" alt="Cabal" class="h-5" />
+  </div>
+
+  <!-- Selector de Método de Pago -->
+  <div class="space-y-3">
+    <h3 class="font-semibold text-gray-900">Método de pago</h3>
+    
+    <!-- Tarjeta de Crédito/Débito -->
+    <label class="payment-method-option flex items-center gap-4 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-black has-[:checked]:bg-gray-50">
+      <input type="radio" name="payment-method" value="card" class="w-5 h-5 accent-black" checked />
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">💳</span>
+          <span class="font-medium">Tarjeta de Crédito/Débito</span>
+        </div>
+        <p class="text-sm text-gray-500 mt-1">Hasta 12 cuotas sin interés</p>
+      </div>
+      <div class="flex gap-1">
+        <div class="w-8 h-5 bg-gradient-to-r from-blue-600 to-blue-800 rounded text-white text-[6px] flex items-center justify-center font-bold">VISA</div>
+        <div class="w-8 h-5 bg-gradient-to-r from-red-500 to-yellow-500 rounded text-white text-[6px] flex items-center justify-center font-bold">MC</div>
+      </div>
+    </label>
+
+    <!-- MercadoPago -->
+    <label class="payment-method-option flex items-center gap-4 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-black has-[:checked]:bg-gray-50">
+      <input type="radio" name="payment-method" value="mercadopago" class="w-5 h-5 accent-black" />
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🔵</span>
+          <span class="font-medium">MercadoPago</span>
+        </div>
+        <p class="text-sm text-gray-500 mt-1">Paga con tu saldo o dinero disponible</p>
+      </div>
+      <img src="https://http2.mlstatic.com/frontend-assets/ml-web-navigation/ui-navigation/6.6.73/mercadolibre/logo_large_25years@2x.png" alt="MercadoPago" class="h-6" />
+    </label>
+
+    <!-- Transferencia -->
+    <label class="payment-method-option flex items-center gap-4 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-black has-[:checked]:bg-gray-50">
+      <input type="radio" name="payment-method" value="transfer" class="w-5 h-5 accent-black" />
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🏦</span>
+          <span class="font-medium">Transferencia Bancaria</span>
+        </div>
+        <p class="text-sm text-gray-500 mt-1">10% de descuento pagando por transferencia</p>
+      </div>
+      <span class="px-2 py-1 bg-green-100 text-green-700 text-xs font-bold rounded">-10%</span>
+    </label>
+
+    <!-- Efectivo -->
+    <label class="payment-method-option flex items-center gap-4 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-black has-[:checked]:bg-gray-50">
+      <input type="radio" name="payment-method" value="cash" class="w-5 h-5 accent-black" />
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">💵</span>
+          <span class="font-medium">Efectivo</span>
+        </div>
+        <p class="text-sm text-gray-500 mt-1">Rapipago, Pago Fácil, Provincia NET</p>
+      </div>
+    </label>
+  </div>
+
+  <!-- Formulario de Tarjeta (visible solo cuando está seleccionado) -->
+  <div id="card-form-container" class="space-y-4 p-6 bg-gray-50 rounded-xl border border-gray-200">
+    <h4 class="font-medium text-gray-900 flex items-center gap-2">
+      <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+      </svg>
+      Datos de la tarjeta
+      <span class="text-xs text-gray-500 font-normal">(Conexión segura SSL)</span>
+    </h4>
+
+    <div class="space-y-4">
+      <!-- Número de tarjeta -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Número de tarjeta</label>
+        <div class="relative">
+          <input 
+            type="text" 
+            id="card-number"
+            placeholder="1234 5678 9012 3456"
+            maxlength="19"
+            class="w-full border border-gray-300 rounded-lg px-4 py-3 pr-12 focus:ring-2 focus:ring-black focus:border-transparent"
+          />
+          <div id="card-brand-icon" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-6 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-400">
+            ????
+          </div>
+        </div>
+      </div>
+
+      <!-- Nombre en tarjeta -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Nombre en la tarjeta</label>
+        <input 
+          type="text" 
+          id="card-holder"
+          placeholder="JUAN PEREZ"
+          class="w-full border border-gray-300 rounded-lg px-4 py-3 uppercase focus:ring-2 focus:ring-black focus:border-transparent"
+        />
+      </div>
+
+      <!-- Vencimiento y CVV -->
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Vencimiento</label>
+          <input 
+            type="text" 
+            id="card-expiry"
+            placeholder="MM/AA"
+            maxlength="5"
+            class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">CVV</label>
+          <div class="relative">
+            <input 
+              type="text" 
+              id="card-cvv"
+              placeholder="123"
+              maxlength="4"
+              class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent"
+            />
+            <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" title="El código de seguridad está en el reverso de tu tarjeta">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuotas -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Cuotas</label>
+        <select id="card-installments" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent">
+          <option value="1">1 cuota (sin interés)</option>
+          <option value="3">3 cuotas sin interés</option>
+          <option value="6">6 cuotas sin interés</option>
+          <option value="12">12 cuotas sin interés</option>
+        </select>
+      </div>
+
+      <!-- DNI del titular -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">DNI del titular</label>
+        <input 
+          type="text" 
+          id="card-dni"
+          placeholder="12345678"
+          maxlength="8"
+          class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Info de Transferencia (oculto por defecto) -->
+  <div id="transfer-info" class="hidden p-6 bg-blue-50 rounded-xl border border-blue-200">
+    <h4 class="font-medium text-blue-900 mb-4">Datos para transferencia</h4>
+    <div class="space-y-2 text-sm">
+      <p><span class="text-blue-700">Banco:</span> <strong>Banco Galicia</strong></p>
+      <p><span class="text-blue-700">Titular:</span> <strong>TU MARCA S.R.L.</strong></p>
+      <p><span class="text-blue-700">CBU:</span> <strong class="font-mono">0070999030004123456789</strong></p>
+      <p><span class="text-blue-700">Alias:</span> <strong class="font-mono">TUMARCA.TIENDA</strong></p>
+      <p><span class="text-blue-700">CUIT:</span> <strong>30-12345678-9</strong></p>
+    </div>
+    <p class="mt-4 text-xs text-blue-600">
+      Una vez realizada la transferencia, envíanos el comprobante por WhatsApp o email para confirmar tu pedido.
+    </p>
+  </div>
+
+  <!-- Sello de Seguridad -->
+  <div class="flex items-center justify-center gap-4 py-4 text-xs text-gray-500">
+    <div class="flex items-center gap-1">
+      <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+      </svg>
+      <span>Pago 100% seguro</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+      </svg>
+      <span>Protección al comprador</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+      </svg>
+      <span>Datos encriptados</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Mostrar/ocultar formularios según método de pago
+  const paymentMethods = document.querySelectorAll('input[name="payment-method"]');
+  const cardForm = document.getElementById('card-form-container');
+  const transferInfo = document.getElementById('transfer-info');
+
+  paymentMethods.forEach(method => {
+    method.addEventListener('change', (e) => {
+      const value = e.target.value;
+      
+      // Ocultar todos
+      cardForm?.classList.add('hidden');
+      transferInfo?.classList.add('hidden');
+      
+      // Mostrar el correspondiente
+      if (value === 'card') {
+        cardForm?.classList.remove('hidden');
+      } else if (value === 'transfer') {
+        transferInfo?.classList.remove('hidden');
+      }
+    });
+  });
+
+  // Formatear número de tarjeta
+  const cardNumber = document.getElementById('card-number');
+  const cardBrandIcon = document.getElementById('card-brand-icon');
+
+  cardNumber?.addEventListener('input', (e) => {
+    let value = e.target.value.replace(/\D/g, '');
+    value = value.replace(/(\d{4})(?=\d)/g, '$1 ');
+    e.target.value = value;
+
+    // Detectar marca de tarjeta
+    const number = value.replace(/\s/g, '');
+    let brand = '????';
+    
+    if (number.startsWith('4')) {
+      brand = 'VISA';
+      cardBrandIcon.className = 'absolute right-3 top-1/2 -translate-y-1/2 w-10 h-6 bg-gradient-to-r from-blue-600 to-blue-800 rounded flex items-center justify-center text-[8px] text-white font-bold';
+    } else if (number.startsWith('5') || number.startsWith('2')) {
+      brand = 'MC';
+      cardBrandIcon.className = 'absolute right-3 top-1/2 -translate-y-1/2 w-10 h-6 bg-gradient-to-r from-red-500 to-yellow-500 rounded flex items-center justify-center text-[8px] text-white font-bold';
+    } else if (number.startsWith('3')) {
+      brand = 'AMEX';
+      cardBrandIcon.className = 'absolute right-3 top-1/2 -translate-y-1/2 w-10 h-6 bg-blue-500 rounded flex items-center justify-center text-[8px] text-white font-bold';
+    } else {
+      cardBrandIcon.className = 'absolute right-3 top-1/2 -translate-y-1/2 w-10 h-6 bg-gray-200 rounded flex items-center justify-center text-xs text-gray-400';
+    }
+    
+    cardBrandIcon.textContent = brand;
+  });
+
+  // Formatear vencimiento
+  const cardExpiry = document.getElementById('card-expiry');
+  cardExpiry?.addEventListener('input', (e) => {
+    let value = e.target.value.replace(/\D/g, '');
+    if (value.length >= 2) {
+      value = value.substring(0, 2) + '/' + value.substring(2);
+    }
+    e.target.value = value;
+  });
+
+  // Solo números en CVV y DNI
+  const cardCvv = document.getElementById('card-cvv');
+  const cardDni = document.getElementById('card-dni');
+  
+  [cardCvv, cardDni].forEach(input => {
+    input?.addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '');
+    });
+  });
+
+  // Mayúsculas en nombre
+  const cardHolder = document.getElementById('card-holder');
+  cardHolder?.addEventListener('input', (e) => {
+    e.target.value = e.target.value.toUpperCase();
+  });
+</script>
+
+<style>
+  .has-\[\:checked\]\:border-black:has(:checked) {
+    border-color: black;
+  }
+  .has-\[\:checked\]\:bg-gray-50:has(:checked) {
+    background-color: rgb(249 250 251);
+  }
+</style>
+

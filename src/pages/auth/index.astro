@@ -1,0 +1,387 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Navbar from "../../Components/Navbar.astro";
+import CartDrawer from "../../Components/CartDrawer.astro";
+---
+
+<Layout title="Acceder - Tu Marca">
+    <Navbar slot="header" />
+
+    <section
+        class="min-h-screen flex items-center justify-center py-20 bg-gradient-to-b from-gray-50 to-white"
+    >
+        <div class="w-full max-w-md">
+            <!-- Header -->
+            <div class="text-center mb-8 animate-fade-in-up">
+                <h1
+                    class="text-4xl font-semibold mb-3 text-gray-900 tracking-tight"
+                >
+                    Bienvenido
+                </h1>
+                <p class="text-gray-600 font-light">
+                    Accede a tu cuenta o crea una nueva
+                </p>
+            </div>
+
+            <!-- Card -->
+            <div
+                class="bg-white rounded-2xl p-8 shadow-xl border border-gray-100 animate-fade-in-up delay-200"
+            >
+                <!-- Tabs -->
+                <div class="flex mb-8 bg-gray-100 rounded-xl p-1">
+                    <button
+                        id="tab-login"
+                        class="flex-1 py-3 text-sm font-medium rounded-lg transition-all duration-300 bg-gray-900 text-white"
+                    >
+                        Iniciar sesión
+                    </button>
+                    <button
+                        id="tab-register"
+                        class="flex-1 py-3 text-sm font-medium rounded-lg transition-all duration-300 text-gray-600 hover:text-gray-900"
+                    >
+                        Crear cuenta
+                    </button>
+                </div>
+
+                <!-- LOGIN FORM -->
+                <form id="login-form" class="space-y-5">
+                    <div class="space-y-2">
+                        <label
+                            for="login-email"
+                            class="text-sm font-medium text-gray-700"
+                            >Email</label
+                        >
+                        <input
+                            id="login-email"
+                            type="email"
+                            required
+                            class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all"
+                            placeholder="tucorreo@ejemplo.com"
+                        />
+                    </div>
+                    <div class="space-y-2">
+                        <label
+                            for="login-password"
+                            class="text-sm font-medium text-gray-700"
+                            >Contraseña</label
+                        >
+                        <input
+                            id="login-password"
+                            type="password"
+                            required
+                            class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all"
+                            placeholder="••••••••"
+                        />
+                    </div>
+                    <button
+                        id="login-submit"
+                        type="submit"
+                        class="w-full bg-gray-900 text-white rounded-xl py-3.5 text-sm font-medium hover:bg-gray-800 transition-all duration-300 hover-lift-premium"
+                    >
+                        Entrar
+                    </button>
+                </form>
+
+                <!-- REGISTER FORM -->
+                <form id="register-form" class="space-y-5 hidden">
+                    <div class="space-y-2">
+                        <label
+                            for="reg-name"
+                            class="text-sm font-medium text-gray-700"
+                            >Nombre</label
+                        >
+                        <input
+                            id="reg-name"
+                            type="text"
+                            required
+                            class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all"
+                            placeholder="Tu nombre completo"
+                        />
+                    </div>
+                    <div class="space-y-2">
+                        <label
+                            for="reg-email"
+                            class="text-sm font-medium text-gray-700"
+                            >Email</label
+                        >
+                        <input
+                            id="reg-email"
+                            type="email"
+                            required
+                            class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all"
+                            placeholder="tucorreo@ejemplo.com"
+                        />
+                    </div>
+                    <div class="space-y-2">
+                        <label
+                            for="reg-password"
+                            class="text-sm font-medium text-gray-700"
+                            >Contraseña</label
+                        >
+                        <input
+                            id="reg-password"
+                            type="password"
+                            required
+                            minlength="6"
+                            class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all"
+                            placeholder="Mínimo 6 caracteres"
+                        />
+                    </div>
+                    <div class="space-y-2">
+                        <label
+                            for="reg-password-confirm"
+                            class="text-sm font-medium text-gray-700"
+                            >Confirmar contraseña</label
+                        >
+                        <input
+                            id="reg-password-confirm"
+                            type="password"
+                            required
+                            minlength="6"
+                            class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all"
+                            placeholder="Repite tu contraseña"
+                        />
+                    </div>
+                    <button
+                        id="reg-submit"
+                        type="submit"
+                        class="w-full bg-gray-900 text-white rounded-xl py-3.5 text-sm font-medium hover:bg-gray-800 transition-all duration-300 hover-lift-premium"
+                    >
+                        Crear cuenta
+                    </button>
+                </form>
+
+                <!-- Message -->
+                <div
+                    id="auth-message"
+                    class="mt-6 text-sm text-center min-h-[1.5rem] transition-all duration-300"
+                >
+                </div>
+            </div>
+
+            <!-- Footer links -->
+            <div
+                class="mt-6 text-center text-sm text-gray-600 animate-fade-in-up delay-400"
+            >
+                <a href="/" class="hover:text-gray-900 transition-colors"
+                    >← Volver al inicio</a
+                >
+            </div>
+        </div>
+    </section>
+
+    <CartDrawer slot="overlays" />
+
+    <script>
+        import { supabase } from "../../lib/supabase.js";
+
+        const tabLogin = document.getElementById("tab-login") as HTMLElement;
+        const tabRegister = document.getElementById(
+            "tab-register",
+        ) as HTMLElement;
+        const loginForm = document.getElementById(
+            "login-form",
+        ) as HTMLFormElement;
+        const registerForm = document.getElementById(
+            "register-form",
+        ) as HTMLFormElement;
+        const msg = document.getElementById("auth-message") as HTMLElement;
+        const loginBtn = document.getElementById(
+            "login-submit",
+        ) as HTMLButtonElement;
+        const regBtn = document.getElementById(
+            "reg-submit",
+        ) as HTMLButtonElement;
+
+        function setMessage(text: string, type: string = "info") {
+            if (!msg) return;
+            msg.textContent = text;
+            msg.className =
+                "mt-6 text-sm text-center min-h-[1.5rem] transition-all duration-300 font-medium ";
+
+            if (type === "error") {
+                msg.className += "text-red-600";
+            } else if (type === "success") {
+                msg.className += "text-green-600";
+            } else {
+                msg.className += "text-gray-600";
+            }
+
+            // Animación
+            msg.style.opacity = "0";
+            msg.style.transform = "translateY(-10px)";
+            setTimeout(() => {
+                msg.style.opacity = "1";
+                msg.style.transform = "translateY(0)";
+            }, 50);
+        }
+
+        // Tabs login / registro
+        if (tabLogin && tabRegister && loginForm && registerForm) {
+            tabLogin.addEventListener("click", () => {
+                tabLogin.classList.add("bg-gray-900", "text-white");
+                tabLogin.classList.remove("text-gray-600");
+                tabRegister.classList.remove("bg-gray-900", "text-white");
+                tabRegister.classList.add("text-gray-600");
+                loginForm.classList.remove("hidden");
+                registerForm.classList.add("hidden");
+                setMessage("");
+            });
+
+            tabRegister.addEventListener("click", () => {
+                tabRegister.classList.add("bg-gray-900", "text-white");
+                tabRegister.classList.remove("text-gray-600");
+                tabLogin.classList.remove("bg-gray-900", "text-white");
+                tabLogin.classList.add("text-gray-600");
+                registerForm.classList.remove("hidden");
+                loginForm.classList.add("hidden");
+                setMessage("");
+            });
+        }
+
+        // LOGIN
+        if (loginForm) {
+            loginForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                setMessage("");
+                if (loginBtn) {
+                    loginBtn.disabled = true;
+                    loginBtn.textContent = "Entrando...";
+                    loginBtn.style.opacity = "0.7";
+                }
+
+                const emailInput = document.getElementById(
+                    "login-email",
+                ) as HTMLInputElement;
+                const passwordInput = document.getElementById(
+                    "login-password",
+                ) as HTMLInputElement;
+
+                const email = emailInput?.value.trim();
+                const password = passwordInput?.value.trim();
+
+                const { data, error } = await supabase.auth.signInWithPassword({
+                    email,
+                    password,
+                });
+
+                if (error) {
+                    console.error("Error de login:", error);
+                    setMessage(
+                        "Credenciales incorrectas o usuario inexistente.",
+                        "error",
+                    );
+                    if (loginBtn) {
+                        loginBtn.disabled = false;
+                        loginBtn.textContent = "Entrar";
+                        loginBtn.style.opacity = "1";
+                    }
+                } else {
+                    setMessage("✓ Sesión iniciada. Redirigiendo...", "success");
+                    setTimeout(() => {
+                        window.location.href = "/";
+                    }, 1000);
+                }
+            });
+        }
+
+        // REGISTRO
+        if (registerForm) {
+            registerForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                setMessage("");
+
+                const nameInput = document.getElementById(
+                    "reg-name",
+                ) as HTMLInputElement;
+                const emailInput = document.getElementById(
+                    "reg-email",
+                ) as HTMLInputElement;
+                const passwordInput = document.getElementById(
+                    "reg-password",
+                ) as HTMLInputElement;
+                const passwordConfirmInput = document.getElementById(
+                    "reg-password-confirm",
+                ) as HTMLInputElement;
+
+                const name = nameInput?.value.trim();
+                const email = emailInput?.value.trim();
+                const password = passwordInput?.value.trim();
+                const passwordConfirm = passwordConfirmInput?.value.trim();
+
+                if (!name) {
+                    setMessage("Por favor ingresa tu nombre.", "error");
+                    return;
+                }
+
+                // Validar que las contraseñas coincidan
+                if (password !== passwordConfirm) {
+                    setMessage("Las contraseñas no coinciden.", "error");
+                    return;
+                }
+
+                if (regBtn) {
+                    regBtn.disabled = true;
+                    regBtn.textContent = "Creando cuenta...";
+                    regBtn.style.opacity = "0.7";
+                }
+
+                const { data, error } = await supabase.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        data: {
+                            name: name,
+                        },
+                    },
+                });
+
+                if (error) {
+                    console.error("Error de registro:", error);
+                    setMessage(
+                        "No se pudo crear la cuenta. " + error.message,
+                        "error",
+                    );
+                    if (regBtn) {
+                        regBtn.disabled = false;
+                        regBtn.textContent = "Crear cuenta";
+                        regBtn.style.opacity = "1";
+                    }
+                } else {
+                    // Si el usuario fue creado y la sesión está activa (sin confirmación de email)
+                    if (data.session) {
+                        setMessage(
+                            "✓ Cuenta creada e iniciada sesión. Redirigiendo...",
+                            "success",
+                        );
+                        setTimeout(() => {
+                            window.location.href = "/";
+                        }, 1000);
+                    } else {
+                        // Si requiere confirmación de email
+                        setMessage(
+                            "✓ Cuenta creada. Por favor verifica tu email para activar tu cuenta.",
+                            "success",
+                        );
+
+                        // Cambiar a tab de login después de 3 segundos
+                        setTimeout(() => {
+                            if (tabLogin) tabLogin.click();
+                            const loginEmailInput = document.getElementById(
+                                "login-email",
+                            ) as HTMLInputElement;
+                            if (loginEmailInput)
+                                loginEmailInput.value = email || "";
+                        }, 3000);
+                    }
+
+                    if (regBtn) {
+                        regBtn.disabled = false;
+                        regBtn.textContent = "Crear cuenta";
+                        regBtn.style.opacity = "1";
+                    }
+                }
+            });
+        }
+    </script>
+</Layout>

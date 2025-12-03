@@ -1,0 +1,19 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Navbar from "../Components/Navbar.astro";
+import OrderHistory from "../Components/OrderHistory.astro";
+---
+
+<Layout title="Mis Pedidos - NOIR ARCHIVE">
+  <Navbar slot="header" />
+  
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    <OrderHistory />
+  </main>
+  
+  <footer slot="footer" class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between text-sm text-gray-500">
+    <a href="/" class="hover:text-black transition-colors">← Volver al inicio</a>
+    <a href="/catalogo" class="hover:text-black transition-colors">Ver catálogo</a>
+  </footer>
+</Layout>
+

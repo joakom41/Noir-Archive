@@ -1,0 +1,191 @@
+---
+/**
+ * Componente de Zoom de Imagen
+ * - Hover zoom en desktop
+ * - Click para fullscreen con pinch-to-zoom
+ */
+interface Props {
+  src: string;
+  alt: string;
+  class?: string;
+}
+
+const { src, alt, class: className = '' } = Astro.props;
+---
+
+<div class={`image-zoom-container group relative overflow-hidden cursor-zoom-in ${className}`} data-src={src}>
+  <img 
+    src={src} 
+    alt={alt} 
+    class="zoom-image w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+    loading="lazy"
+  />
+  
+  <!-- Zoom icon -->
+  <div class="absolute bottom-3 right-3 bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path>
+    </svg>
+  </div>
+</div>
+
+<!-- Modal Fullscreen (singleton) -->
+<div id="image-fullscreen-modal" class="fixed inset-0 z-[400] hidden bg-black/95">
+  <button id="fullscreen-close" class="absolute top-4 right-4 z-10 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+    </svg>
+  </button>
+
+  <div class="absolute top-4 left-4 z-10 flex gap-2">
+    <button id="zoom-out-btn" class="p-3 bg-white/10 hover:bg-white/20 rounded-full text-white">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+      </svg>
+    </button>
+    <button id="zoom-in-btn" class="p-3 bg-white/10 hover:bg-white/20 rounded-full text-white">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+      </svg>
+    </button>
+    <span id="zoom-level" class="px-3 py-3 bg-white/10 rounded-full text-white text-sm font-mono">100%</span>
+  </div>
+
+  <div id="fullscreen-container" class="w-full h-full flex items-center justify-center overflow-hidden touch-none">
+    <img id="fullscreen-image" src="" alt="" class="max-w-none select-none" draggable="false" />
+  </div>
+
+  <p class="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/50 text-xs">
+    <span class="hidden lg:inline">Scroll para zoom • Doble click para reset</span>
+    <span class="lg:hidden">Pellizca para zoom • Doble tap para reset</span>
+  </p>
+</div>
+
+<script>
+  // Singleton modal
+  let modal: HTMLElement | null = null;
+  let img: HTMLImageElement | null = null;
+  let container: HTMLElement | null = null;
+  let zoomDisplay: HTMLElement | null = null;
+
+  let zoom = 1;
+  let panX = 0, panY = 0;
+  let dragging = false;
+  let startX = 0, startY = 0;
+
+  function initModal() {
+    modal = document.getElementById('image-fullscreen-modal');
+    img = document.getElementById('fullscreen-image') as HTMLImageElement;
+    container = document.getElementById('fullscreen-container');
+    zoomDisplay = document.getElementById('zoom-level');
+
+    document.getElementById('fullscreen-close')?.addEventListener('click', closeModal);
+    document.getElementById('zoom-in-btn')?.addEventListener('click', () => setZoom(zoom + 0.5));
+    document.getElementById('zoom-out-btn')?.addEventListener('click', () => setZoom(zoom - 0.5));
+
+    // Wheel zoom
+    container?.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      setZoom(zoom + (e.deltaY < 0 ? 0.2 : -0.2));
+    }, { passive: false });
+
+    // Drag pan
+    container?.addEventListener('mousedown', (e) => {
+      if (zoom <= 1) return;
+      dragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      updateTransform();
+    });
+
+    document.addEventListener('mouseup', () => dragging = false);
+
+    // Double click reset
+    container?.addEventListener('dblclick', () => {
+      if (zoom > 1) {
+        zoom = 1; panX = 0; panY = 0;
+      } else {
+        zoom = 2.5;
+      }
+      updateTransform();
+    });
+
+    // Touch pinch zoom
+    let initDist = 0, initZoom = 1;
+    container?.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        initDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        initZoom = zoom;
+      }
+    });
+
+    container?.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        setZoom(initZoom * (dist / initDist));
+      }
+    }, { passive: false });
+
+    // ESC
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+  }
+
+  function setZoom(val: number) {
+    zoom = Math.max(0.5, Math.min(5, val));
+    if (zoom <= 1) { panX = 0; panY = 0; }
+    updateTransform();
+  }
+
+  function updateTransform() {
+    if (img) img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+    if (zoomDisplay) zoomDisplay.textContent = `${Math.round(zoom * 100)}%`;
+  }
+
+  function openModal(src: string, alt: string) {
+    if (!modal || !img) return;
+    img.src = src;
+    img.alt = alt;
+    zoom = 1; panX = 0; panY = 0;
+    updateTransform();
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    modal?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  // Init on load
+  document.addEventListener('DOMContentLoaded', () => {
+    initModal();
+
+    // Attach click to all zoom containers
+    document.querySelectorAll('.image-zoom-container').forEach(el => {
+      el.addEventListener('click', () => {
+        const src = el.getAttribute('data-src') || '';
+        const imgEl = el.querySelector('img');
+        openModal(src, imgEl?.alt || '');
+      });
+    });
+  });
+
+  // Export for external use
+  (window as any).openImageZoom = openModal;
+</script>
+

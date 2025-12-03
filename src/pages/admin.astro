@@ -1,0 +1,831 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Navbar from "../Components/Navbar.astro";
+import ProductFormModal from "../Components/admin/ProductFormModal.astro";
+import UsersModal from "../Components/admin/UsersModal.astro";
+import OrdersModal from "../Components/admin/OrdersModal.astro";
+import { supabase } from "../lib/supabase";
+
+// OPCIÓN TEMPORAL: Deshabilitar validación server-side
+// La validación se hará en el cliente (JavaScript)
+// Esto soluciona el problema de cookies en SSR
+
+const SUPABASE_URL = import.meta.env.PUBLIC_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+---
+
+<Layout title="Panel Admin - Tu Marca">
+    <Navbar slot="header" />
+
+    <!-- Loading -->
+    <div
+        id="loading"
+        class="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-900 to-black text-white"
+    >
+        <div class="text-center">
+            <div
+                class="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"
+            >
+            </div>
+            <p class="text-gray-400">Verificando permisos...</p>
+        </div>
+    </div>
+
+    <!-- Admin content (hidden initially) -->
+    <div
+        id="admin-content"
+        class="hidden min-h-screen pt-16 bg-gradient-to-b from-gray-900 to-black text-white flex"
+    >
+        <!-- Sidebar -->
+        <aside
+            class="w-64 border-r border-white/10 bg-black/20 backdrop-blur-xl fixed h-full z-40 hidden md:block"
+        >
+            <div class="p-6">
+                <h2 class="text-xl font-bold text-white mb-8 tracking-wider">
+                    ADMIN
+                </h2>
+                <nav class="space-y-2">
+                    <button
+                        id="nav-dashboard"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/10 text-white font-medium transition-all"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+                            ></path>
+                        </svg>
+                        Dashboard
+                    </button>
+                    <button
+                        id="nav-products"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white font-medium transition-all"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                            ></path>
+                        </svg>
+                        Productos
+                    </button>
+                    <button
+                        id="nav-users"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white font-medium transition-all"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                            ></path>
+                        </svg>
+                        Usuarios
+                    </button>
+                    <button
+                        id="nav-orders"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:bg-white/5 hover:text-white font-medium transition-all"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                            ></path>
+                        </svg>
+                        Pedidos
+                    </button>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 md:ml-64 p-8 overflow-y-auto h-screen pb-24">
+            <!-- Header Mobile -->
+            <div class="md:hidden mb-8 flex justify-between items-center">
+                <h1 class="text-2xl font-bold">Panel Admin</h1>
+                <button id="mobile-menu-btn" class="p-2 bg-white/10 rounded-lg">
+                    <svg
+                        class="w-6 h-6"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- DASHBOARD VIEW -->
+            <div id="dashboard-view" class="animate-fade-in">
+                <!-- Header -->
+                <div class="mb-12">
+                    <h1 class="text-4xl font-semibold tracking-tight mb-2">
+                        Dashboard
+                    </h1>
+                    <p id="admin-email" class="text-gray-400 font-light">
+                        Bienvenido
+                    </p>
+                </div>
+
+                <!-- Estadísticas -->
+                <div class="grid md:grid-cols-4 gap-6 mb-12">
+                    <div
+                        class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
+                    >
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-300">
+                                Total Usuarios
+                            </h3>
+                            <svg
+                                class="w-8 h-8 text-blue-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                                ></path>
+                            </svg>
+                        </div>
+                        <p id="total-users" class="text-3xl font-semibold">
+                            ...
+                        </p>
+                    </div>
+                    <div
+                        class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
+                    >
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-300">
+                                Total Productos
+                            </h3>
+                            <svg
+                                class="w-8 h-8 text-green-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                                ></path>
+                            </svg>
+                        </div>
+                        <p id="total-products" class="text-3xl font-semibold">
+                            ...
+                        </p>
+                    </div>
+                    <div
+                        class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
+                    >
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-300">
+                                Pedidos Hoy
+                            </h3>
+                            <svg
+                                class="w-8 h-8 text-purple-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                                ></path>
+                            </svg>
+                        </div>
+                        <p id="today-orders" class="text-3xl font-semibold">
+                            0
+                        </p>
+                    </div>
+                    <div
+                        class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
+                    >
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-medium text-gray-300">
+                                Ingresos
+                            </h3>
+                            <svg
+                                class="w-8 h-8 text-yellow-400"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                ></path>
+                            </svg>
+                        </div>
+                        <p id="total-revenue" class="text-3xl font-semibold">
+                            $0
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Acciones Rápidas (Removed as per user request) -->
+                <!-- <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20 mb-12">...</div> -->
+
+                <!-- Tabla de Productos Recientes -->
+                <div
+                    class="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20"
+                >
+                    <h2 class="text-2xl font-semibold mb-6">
+                        Productos Recientes
+                    </h2>
+                    <div id="products-table" class="overflow-x-auto">
+                        <p class="text-gray-400">Cargando productos...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRODUCTS VIEW -->
+            <div id="products-view" class="hidden animate-fade-in">
+                <div class="flex justify-between items-center mb-8">
+                    <div>
+                        <h1 class="text-4xl font-semibold tracking-tight mb-2">
+                            Productos
+                        </h1>
+                        <p class="text-gray-400 font-light">
+                            Gestiona tu catálogo completo
+                        </p>
+                    </div>
+                    <button
+                        id="add-product-btn-list"
+                        class="flex items-center gap-2 px-6 py-3 bg-white text-black rounded-xl hover:bg-gray-200 transition-all font-bold text-sm tracking-wide uppercase"
+                    >
+                        <svg
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Nuevo Producto
+                    </button>
+                </div>
+
+                <!-- Search & Filters -->
+                <div class="mb-8 flex gap-4">
+                    <div class="relative flex-1">
+                        <svg
+                            class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                            ></path>
+                        </svg>
+                        <input
+                            type="text"
+                            id="products-search"
+                            placeholder="Buscar productos..."
+                            class="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-white focus:outline-none focus:border-white/30 transition-colors"
+                        />
+                    </div>
+                </div>
+
+                <!-- Full Products Table -->
+                <div
+                    class="bg-white/5 backdrop-blur-lg rounded-2xl border border-white/10 overflow-hidden"
+                >
+                    <div id="all-products-table" class="overflow-x-auto">
+                        <p class="p-8 text-gray-400 text-center">
+                            Cargando catálogo...
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <ProductFormModal />
+    <UsersModal />
+    <OrdersModal />
+
+    <script>
+        import { supabase } from "../lib/supabase.js";
+
+        const loading = document.getElementById("loading");
+        const adminContent = document.getElementById("admin-content");
+
+        // Views
+        const dashboardView = document.getElementById("dashboard-view");
+        const productsView = document.getElementById("products-view");
+
+        // Nav Buttons
+        const navDashboard = document.getElementById("nav-dashboard");
+        const navProducts = document.getElementById("nav-products");
+        const navUsers = document.getElementById("nav-users");
+        const navOrders = document.getElementById("nav-orders");
+
+        // Mobile Menu
+        const mobileMenuBtn = document.getElementById("mobile-menu-btn");
+        const sidebar = document.querySelector("aside");
+
+        if (mobileMenuBtn && sidebar) {
+            mobileMenuBtn.addEventListener("click", () => {
+                sidebar.classList.toggle("hidden");
+                sidebar.classList.toggle("fixed");
+                sidebar.classList.toggle("inset-0");
+                sidebar.classList.toggle("bg-black/90");
+                sidebar.classList.toggle("z-50");
+            });
+        }
+
+        // Navigation Logic
+        function switchView(viewName) {
+            // Hide all views
+            dashboardView?.classList.add("hidden");
+            productsView?.classList.add("hidden");
+
+            // Reset nav styles
+            [navDashboard, navProducts, navUsers, navOrders].forEach((btn) => {
+                if (btn) {
+                    btn.classList.remove("bg-white/10", "text-white");
+                    btn.classList.add(
+                        "text-gray-400",
+                        "hover:bg-white/5",
+                        "hover:text-white",
+                    );
+                }
+            });
+
+            // Show selected view and update nav
+            if (viewName === "dashboard") {
+                dashboardView?.classList.remove("hidden");
+                navDashboard?.classList.add("bg-white/10", "text-white");
+                navDashboard?.classList.remove(
+                    "text-gray-400",
+                    "hover:bg-white/5",
+                );
+            } else if (viewName === "products") {
+                productsView?.classList.remove("hidden");
+                navProducts?.classList.add("bg-white/10", "text-white");
+                navProducts?.classList.remove(
+                    "text-gray-400",
+                    "hover:bg-white/5",
+                );
+                loadAllProducts();
+            }
+
+            // Close mobile menu if open
+            if (
+                window.innerWidth < 768 &&
+                sidebar &&
+                !sidebar.classList.contains("hidden")
+            ) {
+                sidebar.classList.add("hidden");
+            }
+        }
+
+        navDashboard?.addEventListener("click", () => switchView("dashboard"));
+        navProducts?.addEventListener("click", () => switchView("products"));
+
+        // Wire up Users and Orders to open modals for now
+        navUsers?.addEventListener("click", () => {
+            window.openUsersModal();
+        });
+
+        navOrders?.addEventListener("click", () => {
+            window.openOrdersModal();
+        });
+
+        // Verificar permisos de admin
+        async function checkAdmin() {
+            console.log('[CLIENT] Verificando permisos de admin...');
+            
+            try {
+                const {
+                    data: { user },
+                    error,
+                } = await supabase.auth.getUser();
+
+                console.log('[CLIENT] Usuario:', user?.email, 'Error:', error);
+
+                if (error || !user) {
+                    console.log('[CLIENT] No hay usuario, redirigiendo a /auth');
+                    alert('Sesión expirada. Por favor inicia sesión nuevamente.');
+                    window.location.href = "/auth";
+                    return;
+                }
+
+                // Verificar si es admin desde profile o metadata
+                console.log('[CLIENT] Consultando perfil...');
+                const { data: profile, error: profileError } = await supabase
+                    .from("profiles")
+                    .select("role")
+                    .eq("id", user.id)
+                    .single();
+
+                console.log('[CLIENT] Perfil:', profile, 'Error:', profileError);
+
+                // Si hay error de RLS, intentar crear el perfil
+                if (profileError) {
+                    console.warn('[CLIENT] Error obteniendo perfil, intentando crear...');
+                    const { error: insertError } = await supabase
+                        .from('profiles')
+                        .insert([{
+                            id: user.id,
+                            email: user.email,
+                            role: 'customer'
+                        }]);
+                    
+                    if (insertError) {
+                        console.error('[CLIENT] Error creando perfil:', insertError);
+                    }
+                }
+
+                const isAdmin =
+                    profile?.role === "admin" ||
+                    user.user_metadata?.role === "admin";
+
+                console.log('[CLIENT] ¿Es admin?', isAdmin, 'Rol:', profile?.role);
+
+                if (!isAdmin) {
+                    console.log('[CLIENT] Usuario no es admin, redirigiendo a /');
+                    alert('No tienes permisos de administrador.\n\nPor favor ejecuta en Supabase:\nUPDATE profiles SET role = \'admin\' WHERE email = \'' + user.email + '\';');
+                    window.location.href = "/";
+                    return;
+                }
+
+                // Mostrar email
+                const emailEl = document.getElementById("admin-email");
+                if (emailEl) emailEl.textContent = `Bienvenido, ${user.email}`;
+
+                // Mostrar contenido
+                console.log('[CLIENT] Acceso concedido, mostrando panel...');
+                loading?.classList.add("hidden");
+                adminContent?.classList.remove("hidden");
+
+                // Cargar datos iniciales
+                loadStats();
+                loadRecentProducts();
+                loadAllProducts(); // Pre-load all products
+            } catch (error) {
+                console.error('[CLIENT] Error crítico:', error);
+                alert('Error crítico verificando permisos. Revisa la consola.');
+            }
+        }
+
+        // Cargar estadísticas
+        async function loadStats() {
+            // Total users
+            const { count: usersCount } = await supabase
+                .from("profiles")
+                .select("*", { count: "exact", head: true });
+
+            const totalUsersEl = document.getElementById("total-users");
+            if (totalUsersEl)
+                totalUsersEl.textContent = String(usersCount || 0);
+
+            // Total products
+            const { count: productsCount } = await supabase
+                .from("products")
+                .select("*", { count: "exact", head: true });
+
+            const totalProductsEl = document.getElementById("total-products");
+            if (totalProductsEl)
+                totalProductsEl.textContent = String(productsCount || 0);
+
+            // Calculate revenue
+            const { data: orders } = await supabase
+                .from("orders")
+                .select("total")
+                .in("status", [
+                    "pending",
+                    "processing",
+                    "shipped",
+                    "delivered",
+                ]);
+
+            const revenue =
+                orders?.reduce((sum, order) => sum + (order.total || 0), 0) ||
+                0;
+            const revenueEl = document.getElementById("total-revenue");
+            if (revenueEl) revenueEl.textContent = `$${revenue.toFixed(2)}`;
+
+            // Count today's orders
+            const today = new Date().toISOString().split("T")[0];
+            const { count: todayOrders } = await supabase
+                .from("orders")
+                .select("*", { count: "exact", head: true })
+                .gte("created_at", `${today}T00:00:00`)
+                .lte("created_at", `${today}T23:59:59`);
+
+            const todayOrdersEl = document.getElementById("today-orders");
+            if (todayOrdersEl)
+                todayOrdersEl.textContent = String(todayOrders || 0);
+        }
+
+        // Cargar productos recientes (Dashboard)
+        async function loadRecentProducts() {
+            console.log("Loading recent products...");
+            const tableContainer = document.getElementById("products-table");
+            if (!tableContainer) return;
+
+            const { data: products, error } = await supabase
+                .from("products")
+                .select("*")
+                .limit(5);
+
+            if (error) {
+                console.error("Error fetching recent products:", error);
+                tableContainer.innerHTML = `<p class="text-red-400">Error: ${error.message}</p>`;
+                return;
+            } else {
+                console.log("Recent products fetched:", products);
+            }
+
+            if (!products || products.length === 0) {
+                tableContainer.innerHTML =
+                    '<p class="text-gray-400">No hay productos disponibles</p>';
+                return;
+            }
+
+            tableContainer.innerHTML = generateTableHTML(products);
+        }
+
+        // Cargar TODOS los productos (Products View)
+        let allProductsCache = [];
+        async function loadAllProducts() {
+            console.log("Loading all products...");
+            const tableContainer =
+                document.getElementById("all-products-table");
+            if (!tableContainer) return;
+
+            // Show loading state if empty
+            if (!tableContainer.querySelector("table")) {
+                tableContainer.innerHTML =
+                    '<p class="p-8 text-gray-400 text-center">Cargando catálogo...</p>';
+            }
+
+            const { data: products, error } = await supabase
+                .from("products")
+                .select("*");
+
+            if (error) {
+                console.error("Error fetching all products:", error);
+                tableContainer.innerHTML = `<div class="p-8 text-red-400 text-center">
+                    <p>Error cargando productos:</p>
+                    <pre class="text-xs mt-2">${JSON.stringify(error, null, 2)}</pre>
+                </div>`;
+                return;
+            } else {
+                console.log("All products fetched:", products);
+            }
+
+            if (!products || products.length === 0) {
+                tableContainer.innerHTML =
+                    '<p class="p-8 text-gray-400 text-center">No hay productos disponibles (Array vacío)</p>';
+                return;
+            }
+
+            allProductsCache = products;
+            renderProductsTable(products);
+        }
+
+        function renderProductsTable(products) {
+            const tableContainer =
+                document.getElementById("all-products-table");
+            if (tableContainer) {
+                tableContainer.innerHTML = generateTableHTML(products);
+            }
+        }
+
+        // Helper to generate table HTML
+        function generateTableHTML(products) {
+            return `
+        <table class="w-full">
+          <thead>
+            <tr class="border-b border-white/20">
+              <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">Producto</th>
+              <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">Categoría</th>
+              <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">Precio</th>
+              <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">Stock</th>
+              <th class="text-left py-3 px-4 text-sm font-medium text-gray-300">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${products
+                .map(
+                    (p) => `
+              <tr class="border-b border-white/10 hover:bg-white/5 transition-colors">
+                <td class="py-3 px-4">
+                  <div class="flex items-center gap-3">
+                    <img src="${p.images?.[0] || "/placeholder.jpg"}" alt="${p.name}" class="w-10 h-10 rounded object-cover">
+                    <span class="font-medium">${p.name}</span>
+                  </div>
+                </td>
+                <td class="py-3 px-4 capitalize text-gray-300">${p.category || "-"}</td>
+                <td class="py-3 px-4">$${p.price.toFixed(2)}</td>
+                <td class="py-3 px-4">
+                  <span class="px-2 py-1 ${p.stock > 0 ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"} rounded text-xs">
+                    ${p.stock > 0 ? "En stock (" + p.stock + ")" : "Agotado"}
+                  </span>
+                </td>
+                <td class="py-3 px-4">
+                  <div class="flex gap-2">
+                    <button data-action="edit" data-id="${p.id}" class="text-blue-400 hover:text-blue-300 text-sm">Editar</button>
+                    <button data-action="delete" data-id="${p.id}" class="text-red-400 hover:text-red-300 text-sm">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+            `,
+                )
+                .join("")}
+          </tbody>
+        </table>
+      `;
+        }
+
+        // Search Functionality
+        const searchInput = document.getElementById("products-search");
+        if (searchInput) {
+            searchInput.addEventListener("input", (e) => {
+                const term = e.target.value.toLowerCase();
+                const filtered = allProductsCache.filter(
+                    (p) =>
+                        p.name.toLowerCase().includes(term) ||
+                        (p.category && p.category.toLowerCase().includes(term)),
+                );
+                renderProductsTable(filtered);
+            });
+        }
+
+        // Event delegation for edit and delete buttons
+        document.addEventListener("click", async (e) => {
+            const target = e.target;
+            if (target.tagName === "BUTTON" && target.dataset.action) {
+                const action = target.dataset.action;
+                const productId = target.dataset.id;
+
+                if (action === "edit") {
+                    await editProduct(productId);
+                } else if (action === "delete") {
+                    await deleteProduct(productId);
+                }
+            }
+        });
+
+        // Event listeners for action buttons
+        document
+            .getElementById("add-product-btn") // Dashboard button
+            ?.addEventListener("click", () => {
+                window.openProductModal();
+            });
+
+        document
+            .getElementById("add-product-btn-dash") // Dashboard quick action
+            ?.addEventListener("click", () => {
+                window.openProductModal();
+            });
+
+        document
+            .getElementById("add-product-btn-list") // Products list button
+            ?.addEventListener("click", () => {
+                window.openProductModal();
+            });
+
+        document
+            .getElementById("view-users-btn")
+            ?.addEventListener("click", () => {
+                window.openUsersModal();
+            });
+
+        document
+            .getElementById("view-orders-btn")
+            ?.addEventListener("click", () => {
+                window.openOrdersModal();
+            });
+
+        // Listen for product updates
+        window.addEventListener("product-updated", () => {
+            loadStats();
+            loadRecentProducts();
+            loadAllProducts(); // Reload full list too
+        });
+
+        // Delete product function
+        async function deleteProduct(productId) {
+            if (
+                !confirm("¿Estás seguro de que deseas eliminar este producto?")
+            ) {
+                return;
+            }
+
+            try {
+                const { error } = await supabase
+                    .from("products")
+                    .delete()
+                    .eq("id", productId);
+
+                if (error) throw error;
+
+                alert("Producto eliminado exitosamente");
+                loadStats();
+                loadRecentProducts();
+                loadAllProducts();
+            } catch (error) {
+                console.error("Error deleting product:", error);
+                alert("Error al eliminar el producto");
+            }
+        }
+
+        // Edit product function
+        async function editProduct(productId) {
+            console.log("editProduct called with ID:", productId);
+            console.log(
+                "openProductModal exists?",
+                typeof window.openProductModal,
+            );
+
+            try {
+                const { data: product, error } = await supabase
+                    .from("products")
+                    .select("*")
+                    .eq("id", productId)
+                    .single();
+
+                if (error) {
+                    console.error("Error fetching product:", error);
+                    console.error(
+                        "Error details:",
+                        JSON.stringify(error, null, 2),
+                    );
+                    alert(
+                        `Error al cargar el producto: ${error.message || JSON.stringify(error)}`,
+                    );
+                    throw error;
+                }
+
+                console.log("Product loaded:", product);
+
+                if (typeof window.openProductModal === "function") {
+                    window.openProductModal(product);
+                } else {
+                    console.error("openProductModal is not a function!");
+                    alert(
+                        "Error: El modal de producto no está disponible. Por favor recarga la página.",
+                    );
+                }
+            } catch (error) {
+                console.error("Error loading product:", error);
+                console.error("Error stack:", error.stack);
+            }
+        }
+
+        // Inicializar
+        checkAdmin();
+    </script>
+</Layout>

@@ -1,0 +1,596 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Navbar from "../../Components/Navbar.astro";
+import CartDrawer from "../../Components/CartDrawer.astro";
+import PaymentForm from "../../Components/PaymentForm.astro";
+---
+
+<Layout title="Checkout - Finalizar Compra">
+  <Navbar slot="header" />
+  
+  <!-- Progress Steps -->
+  <div class="bg-gray-50 border-b">
+    <div class="max-w-4xl mx-auto px-4 py-4">
+      <div class="flex items-center justify-center gap-4 text-sm">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center text-xs font-bold">1</span>
+          <span class="font-medium">Envío</span>
+        </div>
+        <div class="w-12 h-px bg-gray-300"></div>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center text-xs font-bold" id="step-2">2</span>
+          <span class="text-gray-500" id="step-2-label">Pago</span>
+        </div>
+        <div class="w-12 h-px bg-gray-300"></div>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+          <span class="text-gray-500">Confirmar</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="py-8 grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto px-4">
+    <div class="lg:col-span-2 space-y-8">
+      <!-- Sección 1: Información de envío -->
+      <div id="shipping-section" class="bg-white rounded-2xl shadow-sm border p-6">
+        <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+          <span class="w-8 h-8 bg-black text-white rounded-full flex items-center justify-center text-sm">1</span>
+          Información de envío
+        </h2>
+        <form id="checkout-form" class="space-y-4">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Nombre completo</label>
+              <input
+                id="name"
+                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                placeholder="Juan Pérez"
+                required
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <input
+                id="email"
+                type="email"
+                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                placeholder="juan@email.com"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+            <input
+              id="address"
+              class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+              placeholder="Av. Siempreviva 742"
+              required
+            />
+          </div>
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Ciudad</label>
+              <input
+                id="city"
+                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                placeholder="Buenos Aires"
+                required
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Código Postal</label>
+              <input
+                id="postal"
+                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                placeholder="1234"
+                required
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+              <input
+                id="phone"
+                class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                placeholder="11 1234-5678"
+                required
+              />
+            </div>
+          </div>
+          
+          <!-- Botón continuar a pago -->
+          <button
+            type="button"
+            id="continue-to-payment"
+            class="w-full py-4 bg-black text-white font-bold rounded-xl hover:bg-gray-800 transition-colors mt-4"
+          >
+            Continuar al pago →
+          </button>
+        </form>
+      </div>
+
+      <!-- Sección 2: Método de pago -->
+      <div id="payment-section-container" class="bg-white rounded-2xl shadow-sm border p-6 opacity-50 pointer-events-none">
+        <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+          <span class="w-8 h-8 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center text-sm" id="payment-step-icon">2</span>
+          Método de pago
+        </h2>
+        <PaymentForm />
+        
+        <!-- Botón confirmar pedido -->
+        <button
+          id="place-order"
+          class="w-full py-4 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-colors mt-6 flex items-center justify-center gap-2"
+          disabled
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          </svg>
+          Confirmar pedido
+        </button>
+      </div>
+    </div>
+
+    <!-- Sidebar Resumen -->
+    <aside class="lg:sticky lg:top-4 h-fit">
+      <div class="bg-white rounded-2xl shadow-sm border p-6 space-y-6">
+        <h3 class="text-xl font-bold flex items-center justify-between">
+          Resumen
+          <a href="/catalogo" class="text-sm font-normal text-gray-500 hover:text-black underline">Editar</a>
+        </h3>
+        
+        <div id="summary-items" class="space-y-4 max-h-64 overflow-y-auto"></div>
+        
+        <!-- Código de descuento -->
+        <div class="border-t pt-4">
+          <div class="flex gap-2">
+            <input 
+              id="discount-code"
+              type="text" 
+              placeholder="Código de descuento"
+              class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-black focus:border-transparent"
+            />
+            <button 
+              id="apply-discount"
+              class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium transition-colors"
+            >
+              Aplicar
+            </button>
+          </div>
+          <p id="discount-message" class="text-xs mt-2 hidden"></p>
+        </div>
+        
+        <div class="border-t pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600">Subtotal</span>
+            <span id="summary-subtotal" class="font-medium">$0</span>
+          </div>
+          <div id="discount-row" class="hidden flex items-center justify-between text-green-600">
+            <span>Descuento</span>
+            <span id="summary-discount">-$0</span>
+          </div>
+          <div class="flex items-center justify-between text-gray-600">
+            <span>Envío</span>
+            <span id="summary-shipping">Calculando...</span>
+          </div>
+          <div class="flex items-center justify-between text-lg font-bold border-t pt-3">
+            <span>Total</span>
+            <span id="summary-total">$0</span>
+          </div>
+        </div>
+        
+        <!-- Badges de confianza -->
+        <div class="pt-4 border-t space-y-3">
+          <div class="flex items-center gap-2 text-xs text-gray-600">
+            <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+            </svg>
+            Compra 100% segura
+          </div>
+          <div class="flex items-center gap-2 text-xs text-gray-600">
+            <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            Devolución gratis hasta 30 días
+          </div>
+          <div class="flex items-center gap-2 text-xs text-gray-600">
+            <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path>
+            </svg>
+            Envío gratis en compras +$15.000
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+  <CartDrawer slot="overlays" />
+  <footer
+    slot="footer"
+    class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between"
+  >
+    <a href="/" class="text-sm hover:underline">← Volver al inicio</a>
+    <a href="/catalogo" class="text-sm hover:underline">Seguir comprando</a>
+  </footer>
+  <script>
+    import { supabase } from "../../lib/supabase";
+    import { clearAbandonedCartData, trackCartActivity } from "../../lib/abandoned-cart.js";
+
+    // Estado global del checkout
+    let currentDiscount = 0;
+    let discountCode = '';
+    const FREE_SHIPPING_THRESHOLD = 15000;
+    const SHIPPING_COST = 2500;
+
+    function getCart() {
+      return JSON.parse(localStorage.getItem("cart") || "[]");
+    }
+
+    function setCart(c: any) {
+      localStorage.setItem("cart", JSON.stringify(c));
+      window.dispatchEvent(new Event("cart-updated"));
+    }
+
+    function formatPrice(amount: number) {
+      return new Intl.NumberFormat("es-AR", {
+        style: "currency",
+        currency: "ARS",
+        minimumFractionDigits: 0,
+      }).format(amount);
+    }
+
+    function renderSummary() {
+      const items = getCart();
+      const cont = document.getElementById("summary-items");
+      if (!cont) return;
+
+      cont.innerHTML = "";
+      let subtotal = 0;
+
+      items.forEach((item: any) => {
+        subtotal += item.price * item.qty;
+        const row = document.createElement("div");
+        row.className = "flex items-start gap-3 py-2";
+        row.innerHTML = `
+          <img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded-lg flex-shrink-0"/>
+          <div class="flex-1 min-w-0">
+            <div class="font-medium text-sm truncate">${item.name}</div>
+            <div class="text-xs text-gray-500">${item.size || ''} ${item.color || ''}</div>
+            <div class="text-xs text-gray-500">Cant: ${item.qty}</div>
+          </div>
+          <div class="font-semibold text-sm">${formatPrice(item.price * item.qty)}</div>
+        `;
+        cont.appendChild(row);
+      });
+
+      if (!items.length) {
+        cont.innerHTML = '<div class="text-center text-gray-500 py-8">Tu carrito está vacío</div>';
+      }
+
+      // Calcular envío
+      const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+      
+      // Calcular descuento
+      const discountAmount = subtotal * (currentDiscount / 100);
+      const total = subtotal - discountAmount + shipping;
+
+      // Actualizar UI
+      const subtotalEl = document.getElementById("summary-subtotal");
+      const shippingEl = document.getElementById("summary-shipping");
+      const totalEl = document.getElementById("summary-total");
+      const discountRow = document.getElementById("discount-row");
+      const discountEl = document.getElementById("summary-discount");
+
+      if (subtotalEl) subtotalEl.textContent = formatPrice(subtotal);
+      if (shippingEl) {
+        shippingEl.textContent = shipping === 0 ? 'GRATIS' : formatPrice(shipping);
+        shippingEl.className = shipping === 0 ? 'text-green-600 font-medium' : '';
+      }
+      if (totalEl) totalEl.textContent = formatPrice(total);
+      
+      // Mostrar descuento si aplica
+      if (currentDiscount > 0 && discountRow && discountEl) {
+        discountRow.classList.remove('hidden');
+        discountEl.textContent = `-${formatPrice(discountAmount)}`;
+      }
+
+      // Estado de botones
+      const continueBtn = document.getElementById("continue-to-payment") as HTMLButtonElement;
+      if (continueBtn) {
+        continueBtn.disabled = !items.length;
+        continueBtn.classList.toggle("opacity-50", !items.length);
+      }
+    }
+
+    renderSummary();
+    window.addEventListener("cart-updated", renderSummary);
+    
+    // Tracking de carrito abandonado
+    trackCartActivity();
+
+    // Pre-llenar email del usuario autenticado
+    async function prefillUserData() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        const emailInput = document.getElementById("email") as HTMLInputElement;
+        if (emailInput && user.email) {
+          emailInput.value = user.email;
+          emailInput.readOnly = true;
+          emailInput.classList.add("bg-gray-100", "cursor-not-allowed");
+        }
+
+        // Intentar cargar datos del perfil
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name, phone, address, city, postal_code")
+          .eq("id", user.id)
+          .single();
+
+        if (profile) {
+          const nameInput = document.getElementById("name") as HTMLInputElement;
+          const phoneInput = document.getElementById(
+            "phone",
+          ) as HTMLInputElement;
+          const addressInput = document.getElementById(
+            "address",
+          ) as HTMLInputElement;
+          const cityInput = document.getElementById("city") as HTMLInputElement;
+          const postalInput = document.getElementById(
+            "postal",
+          ) as HTMLInputElement;
+
+          if (nameInput && profile.full_name)
+            nameInput.value = profile.full_name;
+          if (phoneInput && profile.phone) phoneInput.value = profile.phone;
+          if (addressInput && profile.address)
+            addressInput.value = profile.address;
+          if (cityInput && profile.city) cityInput.value = profile.city;
+          if (postalInput && profile.postal_code)
+            postalInput.value = profile.postal_code;
+        }
+      }
+    }
+
+    prefillUserData();
+
+    // === FLUJO DE PASOS DEL CHECKOUT ===
+    const continueToPaymentBtn = document.getElementById("continue-to-payment");
+    const paymentSection = document.getElementById("payment-section-container");
+    const paymentStepIcon = document.getElementById("payment-step-icon");
+    const step2 = document.getElementById("step-2");
+    const step2Label = document.getElementById("step-2-label");
+
+    // Paso 1 -> Paso 2: Continuar al pago
+    continueToPaymentBtn?.addEventListener("click", () => {
+      // Validar campos de envío
+      const name = (document.getElementById("name") as HTMLInputElement).value.trim();
+      const email = (document.getElementById("email") as HTMLInputElement).value.trim();
+      const address = (document.getElementById("address") as HTMLInputElement).value.trim();
+      const city = (document.getElementById("city") as HTMLInputElement).value.trim();
+      const postal = (document.getElementById("postal") as HTMLInputElement).value.trim();
+      const phone = (document.getElementById("phone") as HTMLInputElement).value.trim();
+
+      if (!name || !email || !address || !city || !postal || !phone) {
+        alert("Por favor completa todos los campos de envío");
+        return;
+      }
+
+      // Validar email
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        alert("Por favor ingresa un email válido");
+        return;
+      }
+
+      // Activar sección de pago
+      paymentSection?.classList.remove("opacity-50", "pointer-events-none");
+      paymentStepIcon?.classList.remove("bg-gray-300", "text-gray-600");
+      paymentStepIcon?.classList.add("bg-black", "text-white");
+      step2?.classList.remove("bg-gray-300", "text-gray-600");
+      step2?.classList.add("bg-black", "text-white");
+      step2Label?.classList.remove("text-gray-500");
+      step2Label?.classList.add("font-medium", "text-black");
+
+      // Habilitar botón de confirmar
+      const placeOrderBtn = document.getElementById("place-order") as HTMLButtonElement;
+      if (placeOrderBtn && getCart().length > 0) {
+        placeOrderBtn.disabled = false;
+      }
+
+      // Scroll suave
+      paymentSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // === SISTEMA DE DESCUENTOS ===
+    const applyDiscountBtn = document.getElementById("apply-discount");
+    const discountInput = document.getElementById("discount-code") as HTMLInputElement;
+    const discountMessage = document.getElementById("discount-message");
+
+    // Códigos de descuento válidos
+    const validCodes: Record<string, number> = {
+      'VUELVE5': 5,
+      'PRIMERA10': 10,
+      'VERANO15': 15,
+      'VIP20': 20
+    };
+
+    applyDiscountBtn?.addEventListener("click", () => {
+      const code = discountInput?.value.trim().toUpperCase();
+      
+      if (!code) {
+        showDiscountMessage("Ingresa un código", "error");
+        return;
+      }
+
+      if (validCodes[code]) {
+        currentDiscount = validCodes[code];
+        discountCode = code;
+        showDiscountMessage(`¡Código aplicado! ${currentDiscount}% de descuento`, "success");
+        renderSummary();
+      } else {
+        showDiscountMessage("Código inválido o expirado", "error");
+      }
+    });
+
+    function showDiscountMessage(msg: string, type: "success" | "error") {
+      if (discountMessage) {
+        discountMessage.textContent = msg;
+        discountMessage.className = `text-xs mt-2 ${type === "success" ? "text-green-600" : "text-red-600"}`;
+        discountMessage.classList.remove("hidden");
+      }
+    }
+
+    // Verificar código en URL (para emails de recuperación)
+    const urlParams = new URLSearchParams(window.location.search);
+    const recoveryCode = urlParams.get('recovery');
+    if (recoveryCode && discountInput) {
+      discountInput.value = recoveryCode;
+      applyDiscountBtn?.click();
+    }
+
+    // === CONFIRMAR PEDIDO ===
+    const placeOrderBtn = document.getElementById("place-order");
+    placeOrderBtn?.addEventListener("click", async () => {
+      const items = getCart();
+      if (!items.length) {
+        alert("Tu carrito está vacío");
+        return;
+      }
+
+      // Get form data
+      const name = (document.getElementById("name") as HTMLInputElement).value.trim();
+      const email = (document.getElementById("email") as HTMLInputElement).value.trim();
+      const address = (document.getElementById("address") as HTMLInputElement).value.trim();
+      const city = (document.getElementById("city") as HTMLInputElement).value.trim();
+      const postal = (document.getElementById("postal") as HTMLInputElement).value.trim();
+      const phone = (document.getElementById("phone") as HTMLInputElement).value.trim();
+
+      // Get payment method
+      const paymentMethod = (document.querySelector('input[name="payment-method"]:checked') as HTMLInputElement)?.value || 'card';
+
+      // Get authenticated user
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        alert("Debes iniciar sesión para realizar una compra");
+        window.location.href = "/auth";
+        return;
+      }
+
+      // Calculate total
+      const subtotal = items.reduce((sum: number, item: any) => sum + item.price * item.qty, 0);
+      const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+      const discountAmount = subtotal * (currentDiscount / 100);
+      const total = subtotal - discountAmount + shipping;
+
+      // Disable button
+      const btn = placeOrderBtn as HTMLButtonElement;
+      btn.disabled = true;
+      btn.innerHTML = '<svg class="animate-spin w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Procesando...';
+
+      try {
+        // 1. Verificar stock
+        const productIds = items.map((item: any) => item.id);
+        const { data: products, error: productsError } = await supabase
+          .from("products")
+          .select("id, name, stock")
+          .in("id", productIds);
+
+        if (productsError) throw productsError;
+
+        const outOfStock: string[] = [];
+        for (const item of items) {
+          const product = products?.find((p) => p.id === item.id);
+          if (!product) {
+            outOfStock.push(`${item.name} (no encontrado)`);
+            continue;
+          }
+
+          if (product.stock && typeof product.stock === "object") {
+            const key = item.size && item.color ? `${item.size}|${item.color}` : "";
+            const availableStock = key ? (product.stock[key] ?? 0) : 0;
+            if (availableStock < item.qty) {
+              outOfStock.push(`${item.name} (${item.size} ${item.color})`);
+            }
+          } else if (typeof product.stock === "number" && product.stock < item.qty) {
+            outOfStock.push(`${item.name}`);
+          }
+        }
+
+        if (outOfStock.length > 0) {
+          alert("Sin stock suficiente:\n" + outOfStock.join("\n"));
+          btn.disabled = false;
+          btn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Confirmar pedido';
+          return;
+        }
+
+        // 2. Crear orden
+        const { data: order, error: orderError } = await supabase
+          .from("orders")
+          .insert([{
+            user_id: user.id,
+            total: total,
+            subtotal: subtotal,
+            shipping_cost: shipping,
+            discount_amount: discountAmount,
+            discount_code: discountCode || null,
+            status: "pending",
+            payment_status: "pending",
+            payment_method: paymentMethod,
+            shipping_address: { name, email, address, city, postal_code: postal, phone },
+          }])
+          .select()
+          .single();
+
+        if (orderError) throw orderError;
+
+        // 3. Crear items
+        const orderItems = items.map((item: any) => ({
+          order_id: order.id,
+          product_id: item.id,
+          product_name: item.name,
+          product_price: item.price,
+          product_image: item.image,
+          size: item.size || null,
+          color: item.color || null,
+          quantity: item.qty,
+          subtotal: item.price * item.qty,
+        }));
+
+        await supabase.from("order_items").insert(orderItems);
+
+        // 4. Reducir stock
+        for (const item of items) {
+          const product = products?.find((p) => p.id === item.id);
+          if (!product) continue;
+
+          if (product.stock && typeof product.stock === "object") {
+            const key = item.size && item.color ? `${item.size}|${item.color}` : "";
+            if (key && product.stock[key] !== undefined) {
+              const newStock = { ...product.stock };
+              newStock[key] = Math.max(0, newStock[key] - item.qty);
+              await supabase.from("products").update({ stock: newStock }).eq("id", item.id);
+            }
+          } else if (typeof product.stock === "number") {
+            await supabase.from("products").update({ stock: Math.max(0, product.stock - item.qty) }).eq("id", item.id);
+          }
+        }
+
+        // 5. Limpiar carrito y datos de abandono
+        setCart([]);
+        clearAbandonedCartData();
+
+        // 6. Redirigir a éxito
+        window.location.href = `/checkout/success?order=${order.id}`;
+
+      } catch (error) {
+        console.error("Error:", error);
+        alert("Error al procesar el pedido. Intenta de nuevo.");
+        btn.disabled = false;
+        btn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Confirmar pedido';
+      }
+    });
+  </script>
+</Layout>

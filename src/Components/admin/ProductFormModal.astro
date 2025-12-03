@@ -1,0 +1,529 @@
+---
+const { isOpen = false, product = null, onClose, onSave } = Astro.props;
+const isEdit = !!product;
+---
+
+<div
+    id="product-form-modal"
+    class="fixed inset-0 z-[300] hidden"
+    data-is-open={isOpen}
+>
+    <!-- Backdrop -->
+    <div
+        class="absolute inset-0 bg-black/90 backdrop-blur-md"
+        onclick="closeProductModal()"
+    >
+    </div>
+
+    <!-- Modal Content -->
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+        <div
+            class="relative bg-gradient-to-b from-gray-900 to-black border border-white/20 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto"
+        >
+            <!-- Header -->
+            <div
+                class="sticky top-0 bg-gradient-to-r from-purple-600 to-pink-600 px-8 py-6 border-b border-white/20 flex items-center justify-between z-10"
+            >
+                <h2 class="text-2xl font-semibold text-white">
+                    {isEdit ? "Editar Producto" : "Agregar Producto"}
+                </h2>
+                <button
+                    onclick="closeProductModal()"
+                    class="text-white/70 hover:text-white transition-colors"
+                >
+                    <svg
+                        class="w-6 h-6"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Form -->
+            <form id="product-form" class="p-8 space-y-6">
+                <!-- Name & Slug -->
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label
+                            class="block text-sm font-medium text-gray-300 mb-2"
+                        >
+                            Nombre del Producto *
+                        </label>
+                        <input
+                            type="text"
+                            id="product-name"
+                            required
+                            class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors"
+                            placeholder="Ej: Campera Adidas"
+                        />
+                    </div>
+                    <div>
+                        <label
+                            class="block text-sm font-medium text-gray-300 mb-2"
+                        >
+                            Slug (URL) *
+                        </label>
+                        <input
+                            type="text"
+                            id="product-slug"
+                            required
+                            class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors"
+                            placeholder="campera-adidas"
+                        />
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Descripción
+                    </label>
+                    <textarea
+                        id="product-description"
+                        rows="4"
+                        class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors resize-none"
+                        placeholder="Descripción detallada del producto..."
+                    ></textarea>
+                </div>
+
+                <!-- Price & Category -->
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label
+                            class="block text-sm font-medium text-gray-300 mb-2"
+                        >
+                            Precio *
+                        </label>
+                        <input
+                            type="number"
+                            id="product-price"
+                            required
+                            step="0.01"
+                            min="0"
+                            class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors"
+                            placeholder="0.00"
+                        />
+                    </div>
+                    <div>
+                        <label
+                            class="block text-sm font-medium text-gray-300 mb-2"
+                        >
+                            Categoría *
+                        </label>
+                        <select
+                            id="product-category"
+                            required
+                            class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors"
+                        >
+                            <option value="">Seleccionar categoría</option>
+                            <option value="hombre">Hombre</option>
+                            <option value="mujer">Mujer</option>
+                            <option value="accesorios">Accesorios</option>
+                            <option value="calzado">Calzado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Stock -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Stock
+                    </label>
+                    <input
+                        type="number"
+                        id="product-stock"
+                        min="0"
+                        value="0"
+                        class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors"
+                    />
+                </div>
+
+                <!-- Images URLs -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        URLs de Imágenes (una por línea)
+                    </label>
+                    <textarea
+                        id="product-images"
+                        rows="3"
+                        class="w-full bg-white/10 border border-white/20 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors resize-none font-mono text-sm"
+                        placeholder="https://ejemplo.com/imagen1.jpg
+https://ejemplo.com/imagen2.jpg"
+                    ></textarea>
+                    <p class="text-xs text-gray-500 mt-1">
+                        Ingresa una URL por línea
+                    </p>
+                </div>
+
+                <!-- Colors -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Colores Disponibles
+                    </label>
+                    <div class="flex flex-wrap gap-2" id="colors-container">
+                        {
+                            [
+                                "Negro",
+                                "Blanco",
+                                "Gris",
+                                "Azul",
+                                "Rojo",
+                                "Verde",
+                            ].map((color) => (
+                                <label class="flex items-center gap-2 bg-white/10 px-3 py-2 rounded-lg cursor-pointer hover:bg-white/20 transition-colors">
+                                    <input
+                                        type="checkbox"
+                                        name="colors"
+                                        value={color}
+                                        class="rounded border-white/20"
+                                    />
+                                    <span class="text-sm text-white">
+                                        {color}
+                                    </span>
+                                </label>
+                            ))
+                        }
+                    </div>
+                </div>
+
+                <!-- Sizes -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Tallas Disponibles
+                    </label>
+                    <div class="flex flex-wrap gap-2" id="sizes-container">
+                        {
+                            ["XS", "S", "M", "L", "XL", "XXL"].map((size) => (
+                                <label class="flex items-center gap-2 bg-white/10 px-3 py-2 rounded-lg cursor-pointer hover:bg-white/20 transition-colors">
+                                    <input
+                                        type="checkbox"
+                                        name="sizes"
+                                        value={size}
+                                        class="rounded border-white/20"
+                                    />
+                                    <span class="text-sm text-white">
+                                        {size}
+                                    </span>
+                                </label>
+                            ))
+                        }
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex gap-4 pt-4 border-t border-white/20">
+                    <button
+                        type="button"
+                        onclick="closeProductModal()"
+                        class="flex-1 px-6 py-3 bg-white/10 hover:bg-white/20 rounded-lg font-medium transition-colors"
+                    >
+                        Cancelar
+                    </button>
+                    <button
+                        type="submit"
+                        class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-lg font-medium transition-all"
+                    >
+                        {isEdit ? "Guardar Cambios" : "Agregar Producto"}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    import { supabase } from "../../lib/supabase";
+
+    declare global {
+        interface Window {
+            openProductModal: (product?: any) => void;
+            closeProductModal: () => void;
+        }
+    }
+
+    let currentProductId: string | number | null = null;
+
+    // Auto-generate slug from name
+    const nameInput = document.getElementById(
+        "product-name",
+    ) as HTMLInputElement;
+    const slugInput = document.getElementById(
+        "product-slug",
+    ) as HTMLInputElement;
+
+    if (nameInput && slugInput) {
+        nameInput.addEventListener("input", () => {
+            const slug = nameInput.value
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/^-+|-+$/g, "");
+            slugInput.value = slug;
+        });
+    }
+
+    // Function to update size options based on category
+    const updateSizeOptions = (category: string) => {
+        const sizesContainer = document.getElementById("sizes-container");
+        if (!sizesContainer) return;
+
+        const isShoes = category.toLowerCase() === "calzado";
+        const clothingSizes = ["XS", "S", "M", "L", "XL", "XXL"];
+        const shoeSizes = ["39", "40", "41", "42", "43", "44"];
+
+        const sizesToShow = isShoes ? shoeSizes : clothingSizes;
+
+        // Save currently checked sizes if any
+        const currentChecked = Array.from(
+            document.querySelectorAll('input[name="sizes"]:checked'),
+        ).map((input) => (input as HTMLInputElement).value);
+
+        sizesContainer.innerHTML = sizesToShow
+            .map(
+                (size) => `
+            <label class="flex items-center gap-2 bg-white/10 px-3 py-2 rounded-lg cursor-pointer hover:bg-white/20 transition-colors">
+                <input
+                    type="checkbox"
+                    name="sizes"
+                    value="${size}"
+                    class="rounded border-white/20"
+                    ${currentChecked.includes(size) ? "checked" : ""}
+                />
+                <span class="text-sm text-white">
+                    ${size}
+                </span>
+            </label>
+        `,
+            )
+            .join("");
+    };
+
+    // Handle category change to update sizes
+    const categorySelect = document.getElementById(
+        "product-category",
+    ) as HTMLSelectElement;
+    if (categorySelect) {
+        categorySelect.addEventListener("change", () => {
+            updateSizeOptions(categorySelect.value);
+        });
+    }
+
+    // Open modal
+    window.openProductModal = (product?: any) => {
+        const modal = document.getElementById("product-form-modal");
+        if (!modal) return;
+
+        modal.classList.remove("hidden");
+        currentProductId = product?.id || null;
+
+        if (product) {
+            // Fill form with product data
+            (
+                document.getElementById("product-name") as HTMLInputElement
+            ).value = product.name || "";
+            (
+                document.getElementById("product-slug") as HTMLInputElement
+            ).value = product.slug || "";
+            (
+                document.getElementById(
+                    "product-description",
+                ) as HTMLTextAreaElement
+            ).value = product.description || "";
+            (
+                document.getElementById("product-price") as HTMLInputElement
+            ).value = product.price || "";
+
+            const categoryInput = document.getElementById(
+                "product-category",
+            ) as HTMLSelectElement;
+            categoryInput.value = product.category || "";
+
+            // Update size options based on the loaded category
+            updateSizeOptions(product.category || "");
+
+            (
+                document.getElementById("product-stock") as HTMLInputElement
+            ).value = product.stock || "0";
+
+            // Images
+            if (product.images && Array.isArray(product.images)) {
+                (
+                    document.getElementById(
+                        "product-images",
+                    ) as HTMLTextAreaElement
+                ).value = product.images.join("\n");
+            }
+
+            // Colors
+            if (product.colors && Array.isArray(product.colors)) {
+                document
+                    .querySelectorAll('input[name="colors"]')
+                    .forEach((checkbox) => {
+                        const input = checkbox as HTMLInputElement;
+                        input.checked = product.colors.includes(input.value);
+                    });
+            }
+
+            // Sizes - Need to re-check boxes after updating options
+            if (product.sizes && Array.isArray(product.sizes)) {
+                // Small delay to ensure DOM is updated
+                setTimeout(() => {
+                    document
+                        .querySelectorAll('input[name="sizes"]')
+                        .forEach((checkbox) => {
+                            const input = checkbox as HTMLInputElement;
+                            input.checked = product.sizes.includes(input.value);
+                        });
+                }, 0);
+            }
+        } else {
+            // Reset form
+            (
+                document.getElementById("product-form") as HTMLFormElement
+            ).reset();
+            // Reset sizes to default
+            updateSizeOptions("");
+        }
+    };
+
+    // Close modal
+    window.closeProductModal = () => {
+        const modal = document.getElementById("product-form-modal");
+        if (modal) {
+            modal.classList.add("hidden");
+            currentProductId = null;
+            (
+                document.getElementById("product-form") as HTMLFormElement
+            ).reset();
+        }
+    };
+
+    // Handle form submit
+    const form = document.getElementById("product-form") as HTMLFormElement;
+    if (form) {
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const name = (
+                document.getElementById("product-name") as HTMLInputElement
+            ).value;
+            const slug = (
+                document.getElementById("product-slug") as HTMLInputElement
+            ).value;
+            const description = (
+                document.getElementById(
+                    "product-description",
+                ) as HTMLTextAreaElement
+            ).value;
+            const price = parseFloat(
+                (document.getElementById("product-price") as HTMLInputElement)
+                    .value,
+            );
+            const category = (
+                document.getElementById("product-category") as HTMLSelectElement
+            ).value;
+            const stock =
+                parseInt(
+                    (
+                        document.getElementById(
+                            "product-stock",
+                        ) as HTMLInputElement
+                    ).value,
+                ) || 0;
+
+            // Get images
+            const imagesText = (
+                document.getElementById("product-images") as HTMLTextAreaElement
+            ).value;
+            const images = imagesText
+                .split("\n")
+                .filter((url) => url.trim() !== "");
+
+            // Get selected colors
+            const colors: string[] = [];
+            document
+                .querySelectorAll('input[name="colors"]:checked')
+                .forEach((checkbox) => {
+                    colors.push((checkbox as HTMLInputElement).value);
+                });
+
+            // Get selected sizes
+            const sizes: string[] = [];
+            document
+                .querySelectorAll('input[name="sizes"]:checked')
+                .forEach((checkbox) => {
+                    sizes.push((checkbox as HTMLInputElement).value);
+                });
+
+            const productData = {
+                name,
+                slug,
+                description,
+                price,
+                category,
+                stock,
+                images,
+                colors,
+                sizes,
+            };
+
+            try {
+                if (currentProductId) {
+                    // Update existing product
+                    const { error } = await supabase
+                        .from("products")
+                        .update(productData)
+                        .eq("id", currentProductId);
+
+                    if (error) throw error;
+                    alert("Producto actualizado exitosamente");
+                } else {
+                    // Create new product
+                    const { error } = await supabase
+                        .from("products")
+                        .insert([productData]);
+
+                    if (error) throw error;
+                    alert("Producto agregado exitosamente");
+                }
+
+                window.closeProductModal();
+                window.dispatchEvent(new Event("product-updated"));
+            } catch (error: any) {
+                console.error("Error completo:", error);
+                const errorMessage =
+                    error?.message ||
+                    error?.error_description ||
+                    "Error desconocido";
+                alert(`Error al guardar el producto:\n\n${errorMessage}`);
+            }
+        });
+    }
+</script>
+
+<style>
+    /* Custom scrollbar */
+    #product-form-modal ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    #product-form-modal ::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    #product-form-modal ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 4px;
+    }
+
+    #product-form-modal ::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.3);
+    }
+</style>

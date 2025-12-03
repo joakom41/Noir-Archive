@@ -1,0 +1,521 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { createClient } from "@supabase/supabase-js";
+import Logo from "../../Components/Logo.astro";
+import ProductCard from "../../Components/ProductCard.astro";
+import SearchBar from "../../Components/SearchBar.astro";
+import ProductModal from "../../Components/ProductModal.astro";
+import CartDrawer from "../../Components/CartDrawer.astro";
+import { supabase } from "../../lib/supabase";
+
+// Check if user is authenticated
+const {
+  data: { session },
+} = await supabase.auth.getSession();
+const user = session?.user;
+
+// Obtener productos de Supabase
+const { data: products, error } = await supabase.from("products").select("*");
+
+if (error) {
+  console.error("Error cargando productos:", error);
+}
+---
+
+<Layout title="Catálogo - NOIR ARCHIVE">
+  <div
+    class="min-h-screen bg-background text-foreground font-mono selection:bg-white selection:text-black"
+  >
+    <!-- Navigation -->
+    <header
+      class="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-white/10"
+    >
+      <div class="grid grid-cols-12 h-14 items-center">
+        <div
+          class="col-span-3 pl-4 border-r border-white/10 h-full flex items-center"
+        >
+          <a href="/">
+            <Logo
+              class="w-8 h-8 text-white hover:text-white/80 transition-colors"
+            />
+          </a>
+        </div>
+        <div
+          class="col-span-6 h-full flex items-center justify-center border-r border-white/10 px-4"
+        >
+          <SearchBar placeholder="Buscar productos..." />
+        </div>
+        <div class="col-span-3 pr-4 h-full flex items-center justify-end gap-4">
+          <a href="/catalogo" class="hover:text-white/70 transition-colors">
+            <span
+              class="text-xs uppercase tracking-widest hidden sm:inline-block"
+              >Catálogo</span
+            >
+          </a>
+          <div class="flex items-center gap-3">
+            <a
+              id="user-link"
+              href="/auth"
+              class="hover:text-white/70 transition-colors hidden sm:inline-block"
+            >
+              <span id="user-name" class="text-xs uppercase tracking-widest">
+                LOGIN
+              </span>
+            </a>
+            <button
+              id="logout-btn"
+              class="hidden text-gray-400 hover:text-white transition-colors"
+              title="Cerrar Sesión"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                ></path>
+              </svg>
+            </button>
+            <a
+              href="/wishlist"
+              class="relative hover:text-white/70 transition-colors"
+              title="Mis Favoritos"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                ></path>
+              </svg>
+              <span
+                id="wishlist-count"
+                class="hidden absolute -top-2 -right-2 bg-white text-noir-deep text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center"
+              >
+                0
+              </span>
+            </a>
+            <button
+              id="toggle-cart"
+              class="relative hover:text-white/70 transition-colors"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+              </svg>
+              <span
+                id="cart-count"
+                class="hidden absolute -top-2 -right-2 bg-white text-noir-deep text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center"
+              >
+                0
+              </span>
+            </button>
+          </div>
+          <button class="sm:hidden">
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section class="border-b border-white/10 py-24 relative overflow-hidden">
+        <div
+          class="absolute top-0 left-0 w-full h-full bg-[url('/images/black.svg')] opacity-10 mix-blend-overlay"
+        >
+        </div>
+        <div class="container mx-auto px-6 relative z-10">
+          <div class="text-center max-w-3xl mx-auto">
+            <span
+              class="inline-block px-2 py-1 border border-white/30 text-xs uppercase tracking-[0.2em] mb-6"
+            >
+              Colección Completa
+            </span>
+            <h1
+              class="font-gothic text-6xl sm:text-8xl leading-[0.9] tracking-tighter mb-6"
+            >
+              CATÁLOGO<br />DE ARCHIVO
+            </h1>
+            <p class="text-sm text-gray-400 leading-relaxed font-mono">
+              Explora nuestra selección curada de piezas. Cada artículo es una
+              declaración de elegancia oscura.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filtros -->
+      <section class="border-b border-white/10 bg-white/5 sticky top-14 z-40">
+        <div class="container mx-auto px-6 py-4">
+          <div class="flex flex-wrap gap-3 justify-center">
+            <button
+              data-filter="todos"
+              class="filter-btn active px-6 py-2 border border-white/30 text-xs uppercase tracking-widest hover:bg-white/10 transition-all"
+            >
+              Todos
+            </button>
+            <button
+              data-filter="hombre"
+              class="filter-btn px-6 py-2 border border-white/20 text-xs uppercase tracking-widest hover:bg-white/10 transition-all"
+            >
+              Hombre
+            </button>
+            <button
+              data-filter="mujer"
+              class="filter-btn px-6 py-2 border border-white/20 text-xs uppercase tracking-widest hover:bg-white/10 transition-all"
+            >
+              Mujer
+            </button>
+            <button
+              data-filter="accesorios"
+              class="filter-btn px-6 py-2 border border-white/20 text-xs uppercase tracking-widest hover:bg-white/10 transition-all"
+            >
+              Accesorios
+            </button>
+            <button
+              data-filter="calzado"
+              class="filter-btn px-6 py-2 border border-white/20 text-xs uppercase tracking-widest hover:bg-white/10 transition-all"
+            >
+              Calzado
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grid de Productos -->
+      <section class="py-12 bg-background">
+        <div class="container mx-auto px-6">
+          {
+            products && products.length > 0 ? (
+              <div
+                id="products-grid"
+                class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+              >
+                {products.map((p) => (
+                  <div
+                    class="product-item"
+                    data-category={p.category || "todos"}
+                  >
+                    <ProductCard product={p} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="text-center py-20">
+                <div class="w-24 h-24 mx-auto mb-6 border border-white/20 rounded-full flex items-center justify-center">
+                  <svg
+                    class="w-12 h-12 text-white/50"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+                    />
+                  </svg>
+                </div>
+                <h3 class="font-gothic text-2xl mb-3">
+                  No hay productos disponibles
+                </h3>
+                <p class="text-gray-400 mb-8 font-mono text-sm">
+                  Estamos preparando nuevos productos para ti
+                </p>
+                <a
+                  href="/"
+                  class="inline-block bg-white text-black px-8 py-3 text-xs font-bold uppercase tracking-widest hover:bg-gray-200 transition-colors"
+                >
+                  Volver al Inicio
+                </a>
+              </div>
+            )
+          }
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="bg-black text-white pt-24 pb-12 border-t border-white/10">
+        <div class="container mx-auto px-6">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-24">
+            <div class="col-span-1 md:col-span-2">
+              <h3 class="font-gothic text-3xl mb-6">SUSCRÍBETE</h3>
+              <form
+                id="newsletter-form"
+                class="flex border-b border-white/30 pb-2 max-w-md"
+              >
+                <input
+                  id="newsletter-email"
+                  type="email"
+                  placeholder="TU EMAIL"
+                  required
+                  class="bg-transparent border-none outline-none w-full text-sm font-mono placeholder:text-gray-600 text-white"
+                />
+                <button
+                  type="submit"
+                  class="text-xs uppercase tracking-widest hover:text-gray-300 transition-colors"
+                  >ENVIAR</button
+                >
+              </form>
+              <div
+                id="newsletter-message"
+                class="mt-2 text-xs font-mono hidden"
+              >
+              </div>
+            </div>
+            <div>
+              <h4
+                class="text-xs font-bold uppercase tracking-widest mb-6 text-gray-500"
+              >
+                Explorar
+              </h4>
+              <ul class="space-y-4 text-sm font-mono text-gray-400">
+                <li>
+                  <a href="/catalogo" class="hover:text-white">Colección</a>
+                </li>
+                <li>
+                  <a href="/catalogo" class="hover:text-white">Archivo</a>
+                </li>
+                <li><a href="/profile" class="hover:text-white">Perfil</a></li>
+                <li><a href="#" class="hover:text-white">Contacto</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4
+                class="text-xs font-bold uppercase tracking-widest mb-6 text-gray-500"
+              >
+                Legal
+              </h4>
+              <ul class="space-y-4 text-sm font-mono text-gray-400">
+                <li><a href="#" class="hover:text-white">Términos</a></li>
+                <li><a href="#" class="hover:text-white">Privacidad</a></li>
+                <li><a href="#" class="hover:text-white">Envíos</a></li>
+                <li><a href="#" class="hover:text-white">Devoluciones</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div
+            class="border-t border-white/10 pt-12 flex flex-col md:flex-row justify-between items-end"
+          >
+            <h1
+              class="font-gothic text-[12vw] leading-none text-white/10 select-none pointer-events-none"
+            >
+              NOIR
+            </h1>
+            <div class="text-xs font-mono text-gray-600 mb-4 md:mb-8">
+              © 2025 NOIR ARCHIVE. ALL RIGHTS RESERVED.
+            </div>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <CartDrawer />
+  <ProductModal />
+
+  <script define:vars={{ products }}>
+    // Expose products to global scope for SearchBar
+    window.catalogProducts = products;
+  </script>
+
+  <script>
+    // Cart trigger
+    const cartTrigger = document.getElementById("toggle-cart");
+    if (cartTrigger) {
+      cartTrigger.addEventListener("click", () => {
+        window.dispatchEvent(new CustomEvent("toggle-cart"));
+      });
+    }
+
+    // Update wishlist count
+    function updateWishlistCount() {
+      const wishlist = JSON.parse(localStorage.getItem("wishlist") || "[]");
+      const badge = document.getElementById("wishlist-count");
+      if (badge) {
+        badge.textContent = wishlist.length;
+        badge.classList.toggle("hidden", wishlist.length === 0);
+      }
+    }
+
+    // Initial update
+    updateWishlistCount();
+
+    // Listen for wishlist updates
+    window.addEventListener("wishlist-updated", updateWishlistCount);
+
+    // Update user navbar from client-side
+    import { supabase } from "../../lib/supabase.js";
+
+    async function updateUserNavbar() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const userLink = document.getElementById(
+        "user-link",
+      ) as HTMLAnchorElement | null;
+      const userName = document.getElementById(
+        "user-name",
+      ) as HTMLSpanElement | null;
+      const logoutBtn = document.getElementById(
+        "logout-btn",
+      ) as HTMLButtonElement | null;
+
+      if (session?.user && userLink && userName) {
+        // Intentar obtener nombre del perfil
+        let displayName = session.user.user_metadata?.name;
+
+        if (!displayName) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("full_name")
+            .eq("id", session.user.id)
+            .single();
+
+          if (profile?.full_name) {
+            displayName = profile.full_name;
+          }
+        }
+
+        // Fallback al email
+        if (!displayName) {
+          displayName = session.user.email?.split("@")[0] || "Usuario";
+        }
+
+        userLink.href = "/profile";
+        userName.textContent = displayName.toUpperCase();
+
+        // Mostrar botón de logout
+        if (logoutBtn) {
+          logoutBtn.classList.remove("hidden");
+          logoutBtn.onclick = async () => {
+            await supabase.auth.signOut();
+            window.location.href = "/";
+          };
+        }
+      } else if (userLink && userName) {
+        userLink.href = "/auth";
+        userName.textContent = "LOGIN";
+        if (logoutBtn) logoutBtn.classList.add("hidden");
+      }
+    }
+
+    // Update navbar when page loads
+    updateUserNavbar();
+
+    // Sistema de filtros
+    const filterBtns = document.querySelectorAll<HTMLElement>(".filter-btn");
+    const productItems =
+      document.querySelectorAll<HTMLElement>(".product-item");
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", function (this: HTMLElement) {
+        const filterValue = this.dataset.filter;
+
+        // Actualizar estilos de botones
+        filterBtns.forEach((b) => {
+          b.classList.remove("active");
+          b.classList.add("border-white/20");
+          b.classList.remove("border-white/30");
+        });
+
+        this.classList.add("active", "border-white/30");
+        this.classList.remove("border-white/20");
+
+        // Filtrar productos
+        productItems.forEach((item) => {
+          const itemCategory = item.dataset.category;
+
+          if (filterValue === "todos" || itemCategory === filterValue) {
+            item.style.display = "block";
+          } else {
+            item.style.display = "none";
+          }
+        });
+      });
+    });
+
+    // Newsletter
+    const newsletterForm = document.getElementById(
+      "newsletter-form",
+    ) as HTMLFormElement | null;
+    const newsletterMessage = document.getElementById("newsletter-message");
+
+    if (newsletterForm) {
+      newsletterForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const emailInput = document.getElementById(
+          "newsletter-email",
+        ) as HTMLInputElement | null;
+        const email = emailInput?.value.trim() || "";
+        if (!email || !newsletterMessage) return;
+
+        try {
+          newsletterMessage.textContent = "Suscribiendo...";
+          newsletterMessage.className = "mt-2 text-xs font-mono text-gray-400";
+          newsletterMessage.classList.remove("hidden");
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          const subscribers: string[] = JSON.parse(
+            localStorage.getItem("newsletter_subscribers") || "[]",
+          );
+
+          if (subscribers.includes(email)) {
+            newsletterMessage.textContent = "Ya estás suscrito.";
+            newsletterMessage.className =
+              "mt-2 text-xs font-mono text-yellow-400";
+          } else {
+            subscribers.push(email);
+            localStorage.setItem(
+              "newsletter_subscribers",
+              JSON.stringify(subscribers),
+            );
+            newsletterMessage.textContent = "¡Suscripción exitosa! Gracias.";
+            newsletterMessage.className =
+              "mt-2 text-xs font-mono text-green-400";
+            if (emailInput) emailInput.value = "";
+          }
+
+          setTimeout(() => newsletterMessage?.classList.add("hidden"), 3000);
+        } catch (error) {
+          newsletterMessage.textContent =
+            "Error al suscribir. Intenta de nuevo.";
+          newsletterMessage.className = "mt-2 text-xs font-mono text-red-400";
+        }
+      });
+    }
+  </script>
+</Layout>
