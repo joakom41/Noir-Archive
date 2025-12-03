@@ -163,9 +163,33 @@
     clearBtn.disabled = items.length === 0;
 
     container.querySelectorAll(".inc").forEach((b) =>
-      b.addEventListener("click", (e) => {
+      b.addEventListener("click", async (e) => {
         const i = Number(e.currentTarget.getAttribute("data-idx"));
         const c = getCart();
+        const item = c[i];
+        
+        // Verificar stock disponible
+        const product = window.catalogProducts?.find((p) => p.id == item.id);
+        if (product) {
+          let maxStock = 999;
+          
+          if (typeof product.stock === 'object' && product.stock !== null) {
+            const key = `${item.size}|${item.color}`;
+            maxStock = product.stock[key] ?? 0;
+          } else if (typeof product.stock === 'number') {
+            maxStock = product.stock;
+          }
+          
+          if (item.qty + 1 > maxStock) {
+            if (window.toast) {
+              window.toast.warning(`Solo hay ${maxStock} unidades disponibles`);
+            } else {
+              alert(`Solo hay ${maxStock} unidades disponibles`);
+            }
+            return;
+          }
+        }
+        
         c[i].qty += 1;
         setCart(c);
         render();

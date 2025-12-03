@@ -214,7 +214,6 @@ import PaymentForm from "../../Components/PaymentForm.astro";
   </footer>
   <script>
     import { supabase } from "../../lib/supabase";
-    import { clearAbandonedCartData, trackCartActivity } from "../../lib/abandoned-cart.js";
 
     // Estado global del checkout
     let currentDiscount = 0;
@@ -304,9 +303,6 @@ import PaymentForm from "../../Components/PaymentForm.astro";
 
     renderSummary();
     window.addEventListener("cart-updated", renderSummary);
-    
-    // Tracking de carrito abandonado
-    trackCartActivity();
 
     // Pre-llenar email del usuario autenticado
     async function prefillUserData() {
@@ -520,7 +516,12 @@ import PaymentForm from "../../Components/PaymentForm.astro";
         }
 
         if (outOfStock.length > 0) {
-          alert("Sin stock suficiente:\n" + outOfStock.join("\n"));
+          // Mostrar toast de error
+          if ((window as any).toast) {
+            (window as any).toast.error(`Sin stock: ${outOfStock.join(', ')}`);
+          } else {
+            alert("Sin stock suficiente:\n" + outOfStock.join("\n"));
+          }
           btn.disabled = false;
           btn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Confirmar pedido';
           return;
@@ -578,16 +579,28 @@ import PaymentForm from "../../Components/PaymentForm.astro";
           }
         }
 
-        // 5. Limpiar carrito y datos de abandono
+        // 5. Limpiar carrito
         setCart([]);
-        clearAbandonedCartData();
+        
+        // Disparar evento de stock actualizado
+        window.dispatchEvent(new Event('stock-updated'));
 
-        // 6. Redirigir a éxito
-        window.location.href = `/checkout/success?order=${order.id}`;
+        // 6. Mostrar toast de éxito y redirigir
+        if ((window as any).toast) {
+          (window as any).toast.success('¡Pedido realizado con éxito!');
+        }
+        
+        setTimeout(() => {
+          window.location.href = `/checkout/success?order=${order.id}`;
+        }, 500);
 
       } catch (error) {
         console.error("Error:", error);
-        alert("Error al procesar el pedido. Intenta de nuevo.");
+        if ((window as any).toast) {
+          (window as any).toast.error('Error al procesar el pedido. Intenta de nuevo.');
+        } else {
+          alert("Error al procesar el pedido. Intenta de nuevo.");
+        }
         btn.disabled = false;
         btn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Confirmar pedido';
       }

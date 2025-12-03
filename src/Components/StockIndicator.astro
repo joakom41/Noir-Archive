@@ -1,0 +1,106 @@
+---
+/**
+ * Indicador Visual de Stock
+ * - Muestra disponibilidad en tiempo real
+ * - Colores según estado
+ * - Animación para stock bajo
+ */
+interface Props {
+  productId: string | number;
+  size?: string;
+  color?: string;
+  showQuantity?: boolean;
+  class?: string;
+}
+
+const { 
+  productId, 
+  size, 
+  color, 
+  showQuantity = true,
+  class: className = '' 
+} = Astro.props;
+---
+
+<div 
+  class={`stock-indicator inline-flex items-center gap-2 text-sm ${className}`}
+  data-product-id={productId}
+  data-size={size || ''}
+  data-color={color || ''}
+>
+  <span class="stock-dot w-2 h-2 rounded-full bg-gray-500"></span>
+  <span class="stock-text text-gray-500">Verificando...</span>
+  {showQuantity && <span class="stock-qty text-xs text-gray-400"></span>}
+</div>
+
+<script>
+  import { getStock, formatStockStatus } from '../lib/stock.js';
+
+  // Actualizar todos los indicadores de stock
+  async function updateStockIndicators() {
+    const indicators = document.querySelectorAll('.stock-indicator');
+    
+    for (const indicator of indicators) {
+      const productId = indicator.getAttribute('data-product-id');
+      const size = indicator.getAttribute('data-size') || null;
+      const color = indicator.getAttribute('data-color') || null;
+      
+      if (!productId) continue;
+      
+      try {
+        const { available, status } = await getStock(productId, size, color);
+        const formatted = formatStockStatus(status, available);
+        
+        const dot = indicator.querySelector('.stock-dot');
+        const text = indicator.querySelector('.stock-text');
+        const qty = indicator.querySelector('.stock-qty');
+        
+        if (dot) {
+          dot.className = 'stock-dot w-2 h-2 rounded-full';
+          if (status === 'in_stock') {
+            dot.classList.add('bg-green-500');
+          } else if (status === 'low_stock') {
+            dot.classList.add('bg-orange-500', 'animate-pulse');
+          } else {
+            dot.classList.add('bg-red-500');
+          }
+        }
+        
+        if (text) {
+          text.textContent = formatted.text;
+          text.className = `stock-text ${formatted.class}`;
+        }
+        
+        if (qty && status !== 'out_of_stock') {
+          qty.textContent = `(${available})`;
+        } else if (qty) {
+          qty.textContent = '';
+        }
+        
+      } catch (error) {
+        console.error('Error actualizando indicador de stock:', error);
+      }
+    }
+  }
+
+  // Actualizar al cargar
+  document.addEventListener('DOMContentLoaded', updateStockIndicators);
+  
+  // Actualizar cuando cambie el stock (después de compra)
+  window.addEventListener('stock-updated', updateStockIndicators);
+  
+  // Exponer función globalmente
+  (window as any).updateStockIndicators = updateStockIndicators;
+</script>
+
+<style>
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  
+  .animate-pulse {
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+</style>
+

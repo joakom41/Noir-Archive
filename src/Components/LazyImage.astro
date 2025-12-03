@@ -1,0 +1,91 @@
+---
+/**
+ * Lazy Image con:
+ * - Carga diferida nativa
+ * - Placeholder blur mientras carga
+ * - Fade-in al cargar
+ * - Soporte responsive (srcset)
+ */
+interface Props {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  class?: string;
+  sizes?: string;
+  eager?: boolean;
+  placeholder?: 'blur' | 'skeleton' | 'none';
+}
+
+const { 
+  src, 
+  alt, 
+  width, 
+  height, 
+  class: className = '',
+  sizes = '100vw',
+  eager = false,
+  placeholder = 'skeleton'
+} = Astro.props;
+
+// Generar srcset para imágenes responsivas (si es una URL local)
+const isLocalImage = src.startsWith('/') || src.startsWith('./');
+const srcset = isLocalImage ? undefined : undefined; // Podría extenderse para CDN
+---
+
+<div class={`lazy-image-container relative overflow-hidden ${className}`}>
+  <!-- Placeholder -->
+  {placeholder === 'skeleton' && (
+    <div class="lazy-placeholder absolute inset-0 skeleton-shimmer"></div>
+  )}
+  {placeholder === 'blur' && (
+    <div 
+      class="lazy-placeholder absolute inset-0 bg-neutral-800 blur-xl scale-110"
+      style={`background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width || 100} ${height || 100}"><rect fill="%23333" width="100%" height="100%"/></svg>')`}
+    ></div>
+  )}
+  
+  <!-- Imagen real -->
+  <img
+    src={src}
+    alt={alt}
+    width={width}
+    height={height}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+    class="lazy-image w-full h-full object-cover opacity-0 transition-opacity duration-500"
+    onload="this.classList.add('loaded'); this.previousElementSibling?.classList.add('hidden');"
+    onerror="this.classList.add('error');"
+  />
+</div>
+
+<style>
+  .lazy-image.loaded {
+    opacity: 1;
+  }
+  
+  .lazy-image.error {
+    opacity: 0.5;
+  }
+  
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.03) 0%,
+      rgba(255, 255, 255, 0.08) 50%,
+      rgba(255, 255, 255, 0.03) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  
+  .lazy-placeholder.hidden {
+    display: none;
+  }
+</style>
+

@@ -1,0 +1,154 @@
+---
+/**
+ * Sistema de Toast Notifications
+ * - Múltiples tipos: success, error, info, warning
+ * - Animaciones suaves
+ * - Auto-dismiss configurable
+ * - Acciones opcionales
+ * - Cola de toasts
+ */
+---
+
+<!-- Container de Toasts -->
+<div 
+  id="toast-container" 
+  class="fixed bottom-4 right-4 z-[1000] flex flex-col gap-3 pointer-events-none"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <!-- Toasts se insertan aquí -->
+</div>
+
+<script>
+  // Sistema global de Toasts
+  interface ToastOptions {
+    message: string;
+    type?: 'success' | 'error' | 'info' | 'warning';
+    duration?: number;
+    action?: {
+      label: string;
+      onClick: () => void;
+    };
+  }
+
+  const toastContainer = document.getElementById('toast-container');
+  let toastId = 0;
+
+  const icons = {
+    success: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`,
+    error: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>`,
+    info: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`,
+    warning: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`
+  };
+
+  const colors = {
+    success: 'bg-green-600',
+    error: 'bg-red-600',
+    info: 'bg-blue-600',
+    warning: 'bg-yellow-600'
+  };
+
+  function showToast(options: ToastOptions) {
+    const { 
+      message, 
+      type = 'info', 
+      duration = 4000, 
+      action 
+    } = options;
+
+    const id = ++toastId;
+    const toast = document.createElement('div');
+    toast.id = `toast-${id}`;
+    toast.className = `
+      toast pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl
+      ${colors[type]} text-white min-w-[280px] max-w-[400px]
+      transform translate-x-full opacity-0 transition-all duration-300
+    `;
+    
+    toast.innerHTML = `
+      <span class="flex-shrink-0">${icons[type]}</span>
+      <span class="flex-1 text-sm font-medium">${message}</span>
+      ${action ? `
+        <button class="toast-action px-2 py-1 bg-white/20 hover:bg-white/30 rounded text-xs font-bold uppercase tracking-wider transition-colors">
+          ${action.label}
+        </button>
+      ` : ''}
+      <button class="toast-close p-1 hover:bg-white/20 rounded-full transition-colors flex-shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    `;
+
+    toastContainer?.appendChild(toast);
+
+    // Animar entrada
+    requestAnimationFrame(() => {
+      toast.classList.remove('translate-x-full', 'opacity-0');
+      toast.classList.add('translate-x-0', 'opacity-100');
+    });
+
+    // Event listeners
+    const closeBtn = toast.querySelector('.toast-close');
+    const actionBtn = toast.querySelector('.toast-action');
+    
+    closeBtn?.addEventListener('click', () => dismissToast(id));
+    
+    if (action && actionBtn) {
+      actionBtn.addEventListener('click', () => {
+        action.onClick();
+        dismissToast(id);
+      });
+    }
+
+    // Auto-dismiss
+    if (duration > 0) {
+      setTimeout(() => dismissToast(id), duration);
+    }
+
+    return id;
+  }
+
+  function dismissToast(id: number) {
+    const toast = document.getElementById(`toast-${id}`);
+    if (!toast) return;
+
+    toast.classList.add('translate-x-full', 'opacity-0');
+    setTimeout(() => toast.remove(), 300);
+  }
+
+  // Helpers globales
+  (window as any).toast = {
+    show: showToast,
+    success: (message: string, options?: Partial<ToastOptions>) => 
+      showToast({ message, type: 'success', ...options }),
+    error: (message: string, options?: Partial<ToastOptions>) => 
+      showToast({ message, type: 'error', ...options }),
+    info: (message: string, options?: Partial<ToastOptions>) => 
+      showToast({ message, type: 'info', ...options }),
+    warning: (message: string, options?: Partial<ToastOptions>) => 
+      showToast({ message, type: 'warning', ...options }),
+    dismiss: dismissToast
+  };
+
+  // Escuchar eventos personalizados
+  window.addEventListener('show-toast', ((e: CustomEvent) => {
+    showToast(e.detail);
+  }) as EventListener);
+</script>
+
+<style>
+  #toast-container {
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .toast {
+    backdrop-filter: blur(8px);
+    box-shadow: 
+      0 10px 40px rgba(0, 0, 0, 0.3),
+      0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+</style>
+

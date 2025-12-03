@@ -840,19 +840,66 @@
   // El backdrop ya no cierra el modal - permite interacción con el fondo
 
   addBtn?.addEventListener("click", () => {
-    if (!currentProduct || !selectedSize || !selectedColor) return;
+    if (!currentProduct) return;
+    
+    // Verificar que se hayan seleccionado talla y color si es necesario
+    const hasSizes = currentProduct.sizes && currentProduct.sizes.length > 0;
+    const hasColors = currentProduct.colors && currentProduct.colors.length > 0;
+    
+    if ((hasSizes && !selectedSize) || (hasColors && !selectedColor)) {
+      // Mostrar toast de error
+      if ((window as any).toast) {
+        (window as any).toast.warning('Selecciona talla y color');
+      }
+      if (statusText) statusText.textContent = "SELECT_OPTIONS";
+      return;
+    }
+
+    // Verificar stock actual
+    let stockQty = 0;
+    if (typeof currentProduct.stock === 'object' && currentProduct.stock !== null) {
+      const key = `${selectedSize}|${selectedColor}`;
+      stockQty = currentProduct.stock[key] ?? 0;
+    } else if (typeof currentProduct.stock === 'number') {
+      stockQty = currentProduct.stock;
+    } else {
+      stockQty = 999;
+    }
+
+    // Verificar si hay stock
+    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+    const productId = currentProduct!.id;
+    const existingItem = cart.find(
+      (x: any) => x.id === productId && x.size === selectedSize && x.color === selectedColor
+    );
+    const currentQtyInCart = existingItem?.qty || 0;
+
+    if (stockQty <= 0) {
+      if ((window as any).toast) {
+        (window as any).toast.error('Producto agotado');
+      }
+      if (statusText) statusText.textContent = "OUT_OF_STOCK";
+      return;
+    }
+
+    if (currentQtyInCart + 1 > stockQty) {
+      if ((window as any).toast) {
+        (window as any).toast.warning(`Solo hay ${stockQty} unidades disponibles`);
+      }
+      if (statusText) statusText.textContent = "MAX_STOCK_REACHED";
+      return;
+    }
 
     const item = {
       id: currentProduct.id,
       name: currentProduct.name,
       price: currentProduct.price,
       image: currentProduct.images?.[0] || currentProduct.image,
-      size: selectedSize,
-      color: selectedColor,
+      size: selectedSize || '',
+      color: selectedColor || '',
       qty: 1,
     };
 
-    const cart = JSON.parse(localStorage.getItem("cart") || "[]");
     const i = cart.findIndex(
       (x: any) => x.id === item.id && x.size === item.size && x.color === item.color,
     );
@@ -861,6 +908,11 @@
 
     localStorage.setItem("cart", JSON.stringify(cart));
     window.dispatchEvent(new Event("cart-updated"));
+
+    // Mostrar toast de éxito
+    if ((window as any).toast) {
+      (window as any).toast.success(`${currentProduct.name} agregado al carrito`);
+    }
 
     if (statusText) statusText.textContent = "ADDED_SUCCESS";
     setTimeout(() => {

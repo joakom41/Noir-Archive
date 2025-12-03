@@ -2,6 +2,7 @@
 import Layout from "../../layouts/Layout.astro";
 import Navbar from "../../Components/Navbar.astro";
 import CartDrawer from "../../Components/CartDrawer.astro";
+import Breadcrumbs from "../../Components/Breadcrumbs.astro";
 import { supabase } from "../../lib/supabase";
 
 // Obtener todos los productos para generar las rutas estáticas
@@ -48,8 +49,34 @@ product.colors = product.colors || [];
 product.stock = product.stock || {};
 ---
 
-<Layout title={`${product.name} | Tu Marca`} description={product.description}>
+<Layout 
+  title={`${product.name} - NOIR ARCHIVE`}
+  description={product.description || `Compra ${product.name} en NOIR ARCHIVE. Envío gratis en compras +$15.000.`}
+  image={product.images?.[0] || product.image}
+  type="product"
+  product={{
+    name: product.name,
+    price: product.price,
+    currency: "ARS",
+    availability: (typeof product.stock === 'number' ? product.stock > 0 : Object.values(product.stock || {}).some(v => v > 0)) ? "InStock" : "OutOfStock",
+    image: product.images?.[0] || product.image,
+    sku: `NOIR-${product.id}`,
+    brand: "NOIR ARCHIVE"
+  }}
+>
   <Navbar slot="header" />
+
+  <!-- Breadcrumbs -->
+  <div class="absolute top-20 left-0 right-0 z-30 px-6">
+    <div class="max-w-[1100px] mx-auto">
+      <Breadcrumbs items={[
+        { label: "Inicio", href: "/" },
+        { label: "Catálogo", href: "/catalogo" },
+        { label: product.category || "Productos", href: `/catalogo?categoria=${product.category || ''}` },
+        { label: product.name }
+      ]} />
+    </div>
+  </div>
 
   <div
     class="h-screen w-full bg-black text-neutral-200 font-sans selection:bg-white/20 relative overflow-hidden flex items-center justify-center"

@@ -1,0 +1,68 @@
+---
+/**
+ * Skeleton Loaders
+ * - Loading states profesionales
+ * - Animación shimmer
+ * - Múltiples variantes
+ */
+interface Props {
+  variant?: 'card' | 'text' | 'avatar' | 'button' | 'image';
+  width?: string;
+  height?: string;
+  class?: string;
+  count?: number;
+}
+
+const { 
+  variant = 'text', 
+  width, 
+  height, 
+  class: className = '',
+  count = 1
+} = Astro.props;
+
+const variants = {
+  card: 'w-full aspect-[4/5] rounded-lg',
+  text: 'h-4 rounded',
+  avatar: 'w-10 h-10 rounded-full',
+  button: 'h-10 w-24 rounded-lg',
+  image: 'w-full aspect-square rounded-lg'
+};
+
+const baseClass = variants[variant] || variants.text;
+const style = [
+  width && `width: ${width}`,
+  height && `height: ${height}`
+].filter(Boolean).join('; ');
+---
+
+{Array.from({ length: count }).map(() => (
+  <div 
+    class={`skeleton ${baseClass} ${className}`}
+    style={style || undefined}
+    aria-hidden="true"
+  />
+))}
+
+<style>
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.1) 50%,
+      rgba(255, 255, 255, 0.05) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+</style>
+

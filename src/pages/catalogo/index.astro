@@ -3,9 +3,11 @@ import Layout from "../../layouts/Layout.astro";
 import { createClient } from "@supabase/supabase-js";
 import Logo from "../../Components/Logo.astro";
 import ProductCard from "../../Components/ProductCard.astro";
+import ProductCardSkeleton from "../../Components/ProductCardSkeleton.astro";
 import SearchBar from "../../Components/SearchBar.astro";
 import ProductModal from "../../Components/ProductModal.astro";
 import CartDrawer from "../../Components/CartDrawer.astro";
+import Breadcrumbs from "../../Components/Breadcrumbs.astro";
 import { supabase } from "../../lib/supabase";
 
 // Check if user is authenticated
@@ -22,7 +24,10 @@ if (error) {
 }
 ---
 
-<Layout title="Catálogo - NOIR ARCHIVE">
+<Layout 
+  title="Catálogo - NOIR ARCHIVE | Ropa Streetwear Premium"
+  description="Explora nuestra colección de ropa streetwear premium. Remeras, pantalones, camperas y más. Envío gratis en compras +$15.000."
+>
   <div
     class="min-h-screen bg-background text-foreground font-mono selection:bg-white selection:text-black"
   >
@@ -147,6 +152,16 @@ if (error) {
         </div>
       </div>
     </header>
+
+    <!-- Breadcrumbs -->
+    <div class="bg-background border-b border-white/5">
+      <div class="container mx-auto px-6 py-3">
+        <Breadcrumbs items={[
+          { label: "Inicio", href: "/" },
+          { label: "Catálogo" }
+        ]} />
+      </div>
+    </div>
 
     <main>
       <!-- Hero Section -->

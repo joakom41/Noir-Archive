@@ -1,0 +1,77 @@
+---
+/**
+ * Breadcrumbs con Schema.org
+ * - Navegación clara
+ * - SEO optimizado (Google muestra en resultados)
+ * - Responsive
+ */
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  items: BreadcrumbItem[];
+  class?: string;
+}
+
+const { items, class: className = '' } = Astro.props;
+
+// Schema.org para breadcrumbs
+const schemaData = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": items.map((item, index) => ({
+    "@type": "ListItem",
+    "position": index + 1,
+    "name": item.label,
+    ...(item.href && { "item": item.href.startsWith('http') ? item.href : `${Astro.url.origin}${item.href}` })
+  }))
+};
+---
+
+<nav aria-label="Breadcrumb" class={`breadcrumbs ${className}`}>
+  <ol class="flex items-center flex-wrap gap-1 text-sm">
+    {items.map((item, index) => (
+      <li class="flex items-center">
+        {index > 0 && (
+          <svg class="w-4 h-4 mx-2 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+          </svg>
+        )}
+        
+        {item.href ? (
+          <a 
+            href={item.href} 
+            class="text-neutral-400 hover:text-white transition-colors hover:underline underline-offset-4"
+          >
+            {index === 0 ? (
+              <span class="flex items-center gap-1">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                </svg>
+                <span class="hidden sm:inline">{item.label}</span>
+              </span>
+            ) : (
+              item.label
+            )}
+          </a>
+        ) : (
+          <span class="text-white font-medium truncate max-w-[200px]" title={item.label}>
+            {item.label}
+          </span>
+        )}
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<!-- Schema.org JSON-LD para SEO -->
+<script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
+
+<style>
+  .breadcrumbs {
+    padding: 0.75rem 0;
+  }
+</style>
+
