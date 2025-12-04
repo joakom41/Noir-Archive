@@ -1,0 +1,461 @@
+---
+/**
+ * Guía de tallas interactiva con calculadora
+ * Modal que ayuda a los usuarios a elegir su talla correcta
+ */
+---
+
+<div 
+  id="size-guide-modal" 
+  class="fixed inset-0 z-[250] hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="size-guide-title"
+>
+  <!-- Backdrop -->
+  <div 
+    id="size-guide-backdrop"
+    class="absolute inset-0 bg-black/80 backdrop-blur-sm opacity-0 transition-opacity duration-300"
+  ></div>
+  
+  <!-- Modal Content -->
+  <div class="absolute inset-0 flex items-center justify-center p-4 overflow-y-auto">
+    <div 
+      id="size-guide-content"
+      class="relative w-full max-w-2xl bg-black border border-white/20 transform scale-95 opacity-0 transition-all duration-300 my-8"
+    >
+      <!-- Header -->
+      <div class="flex items-center justify-between p-6 border-b border-white/10">
+        <h2 id="size-guide-title" class="font-gothic text-2xl">GUÍA DE TALLAS</h2>
+        <button 
+          id="size-guide-close"
+          class="text-white/50 hover:text-white transition-colors"
+          aria-label="Cerrar"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      
+      <!-- Tabs -->
+      <div class="flex border-b border-white/10">
+        <button 
+          id="tab-table"
+          class="flex-1 py-3 text-xs uppercase tracking-widest border-b-2 border-white text-white transition-colors"
+        >
+          Tabla de Medidas
+        </button>
+        <button 
+          id="tab-calculator"
+          class="flex-1 py-3 text-xs uppercase tracking-widest border-b-2 border-transparent text-gray-400 hover:text-white transition-colors"
+        >
+          Calculadora
+        </button>
+        <button 
+          id="tab-howto"
+          class="flex-1 py-3 text-xs uppercase tracking-widest border-b-2 border-transparent text-gray-400 hover:text-white transition-colors"
+        >
+          Cómo Medir
+        </button>
+      </div>
+      
+      <!-- Tab Content: Tabla -->
+      <div id="content-table" class="p-6">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-white/20">
+                <th class="py-3 px-4 text-left text-xs uppercase tracking-wider text-gray-400">Talla</th>
+                <th class="py-3 px-4 text-center text-xs uppercase tracking-wider text-gray-400">Pecho (cm)</th>
+                <th class="py-3 px-4 text-center text-xs uppercase tracking-wider text-gray-400">Cintura (cm)</th>
+                <th class="py-3 px-4 text-center text-xs uppercase tracking-wider text-gray-400">Cadera (cm)</th>
+                <th class="py-3 px-4 text-center text-xs uppercase tracking-wider text-gray-400">Largo (cm)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-white/10 hover:bg-white/5" data-size="XS">
+                <td class="py-3 px-4 font-bold">XS</td>
+                <td class="py-3 px-4 text-center text-gray-300">82-86</td>
+                <td class="py-3 px-4 text-center text-gray-300">62-66</td>
+                <td class="py-3 px-4 text-center text-gray-300">86-90</td>
+                <td class="py-3 px-4 text-center text-gray-300">64</td>
+              </tr>
+              <tr class="border-b border-white/10 hover:bg-white/5" data-size="S">
+                <td class="py-3 px-4 font-bold">S</td>
+                <td class="py-3 px-4 text-center text-gray-300">86-90</td>
+                <td class="py-3 px-4 text-center text-gray-300">66-70</td>
+                <td class="py-3 px-4 text-center text-gray-300">90-94</td>
+                <td class="py-3 px-4 text-center text-gray-300">66</td>
+              </tr>
+              <tr class="border-b border-white/10 hover:bg-white/5" data-size="M">
+                <td class="py-3 px-4 font-bold">M</td>
+                <td class="py-3 px-4 text-center text-gray-300">90-94</td>
+                <td class="py-3 px-4 text-center text-gray-300">70-74</td>
+                <td class="py-3 px-4 text-center text-gray-300">94-98</td>
+                <td class="py-3 px-4 text-center text-gray-300">68</td>
+              </tr>
+              <tr class="border-b border-white/10 hover:bg-white/5" data-size="L">
+                <td class="py-3 px-4 font-bold">L</td>
+                <td class="py-3 px-4 text-center text-gray-300">94-98</td>
+                <td class="py-3 px-4 text-center text-gray-300">74-78</td>
+                <td class="py-3 px-4 text-center text-gray-300">98-102</td>
+                <td class="py-3 px-4 text-center text-gray-300">70</td>
+              </tr>
+              <tr class="border-b border-white/10 hover:bg-white/5" data-size="XL">
+                <td class="py-3 px-4 font-bold">XL</td>
+                <td class="py-3 px-4 text-center text-gray-300">98-102</td>
+                <td class="py-3 px-4 text-center text-gray-300">78-82</td>
+                <td class="py-3 px-4 text-center text-gray-300">102-106</td>
+                <td class="py-3 px-4 text-center text-gray-300">72</td>
+              </tr>
+              <tr class="hover:bg-white/5" data-size="XXL">
+                <td class="py-3 px-4 font-bold">XXL</td>
+                <td class="py-3 px-4 text-center text-gray-300">102-106</td>
+                <td class="py-3 px-4 text-center text-gray-300">82-86</td>
+                <td class="py-3 px-4 text-center text-gray-300">106-110</td>
+                <td class="py-3 px-4 text-center text-gray-300">74</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <p class="text-xs text-gray-500 mt-4">
+          * Las medidas están en centímetros y corresponden a las medidas del cuerpo, no de la prenda.
+        </p>
+      </div>
+      
+      <!-- Tab Content: Calculadora -->
+      <div id="content-calculator" class="p-6 hidden">
+        <div class="max-w-md mx-auto">
+          <p class="text-sm text-gray-400 mb-6 text-center">
+            Ingresá tus medidas y te recomendamos la talla ideal para vos.
+          </p>
+          
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">
+                Contorno de pecho (cm)
+              </label>
+              <input 
+                type="number" 
+                id="calc-chest"
+                placeholder="Ej: 92"
+                min="70"
+                max="130"
+                class="w-full bg-white/5 border border-white/20 px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-white/40 font-mono"
+              />
+            </div>
+            
+            <div>
+              <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">
+                Contorno de cintura (cm)
+              </label>
+              <input 
+                type="number" 
+                id="calc-waist"
+                placeholder="Ej: 72"
+                min="50"
+                max="120"
+                class="w-full bg-white/5 border border-white/20 px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-white/40 font-mono"
+              />
+            </div>
+            
+            <div>
+              <label class="block text-xs uppercase tracking-wider text-gray-400 mb-2">
+                Contorno de cadera (cm)
+              </label>
+              <input 
+                type="number" 
+                id="calc-hip"
+                placeholder="Ej: 96"
+                min="70"
+                max="140"
+                class="w-full bg-white/5 border border-white/20 px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-white/40 font-mono"
+              />
+            </div>
+            
+            <button 
+              id="calc-submit"
+              class="w-full bg-white text-black py-3 font-bold text-sm uppercase tracking-widest hover:bg-gray-200 transition-colors mt-4"
+            >
+              CALCULAR MI TALLA
+            </button>
+          </div>
+          
+          <!-- Resultado -->
+          <div id="calc-result" class="hidden mt-8 p-6 border border-white/20 text-center">
+            <p class="text-xs uppercase tracking-wider text-gray-400 mb-2">Tu talla recomendada</p>
+            <p id="calc-size" class="text-5xl font-bold text-white mb-2">M</p>
+            <p id="calc-note" class="text-sm text-gray-400"></p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Tab Content: Cómo Medir -->
+      <div id="content-howto" class="p-6 hidden">
+        <div class="grid md:grid-cols-2 gap-6">
+          <!-- Ilustración -->
+          <div class="flex items-center justify-center">
+            <div class="relative w-48 h-64 border-2 border-dashed border-white/20 rounded-lg flex items-center justify-center">
+              <!-- Silueta simple -->
+              <svg class="w-32 h-48 text-white/30" viewBox="0 0 100 150" fill="currentColor">
+                <ellipse cx="50" cy="20" rx="15" ry="18" />
+                <path d="M30 40 Q20 60 25 100 L35 100 Q40 80 50 75 Q60 80 65 100 L75 100 Q80 60 70 40 Q60 35 50 35 Q40 35 30 40" />
+                <rect x="25" y="100" width="15" height="45" rx="5" />
+                <rect x="60" y="100" width="15" height="45" rx="5" />
+              </svg>
+              
+              <!-- Indicadores de medida -->
+              <div class="absolute top-12 left-0 w-full flex items-center">
+                <div class="flex-1 border-t border-dashed border-emerald-500"></div>
+                <span class="px-2 text-[8px] text-emerald-400 uppercase">Pecho</span>
+                <div class="flex-1 border-t border-dashed border-emerald-500"></div>
+              </div>
+              
+              <div class="absolute top-24 left-0 w-full flex items-center">
+                <div class="flex-1 border-t border-dashed border-yellow-500"></div>
+                <span class="px-2 text-[8px] text-yellow-400 uppercase">Cintura</span>
+                <div class="flex-1 border-t border-dashed border-yellow-500"></div>
+              </div>
+              
+              <div class="absolute top-36 left-0 w-full flex items-center">
+                <div class="flex-1 border-t border-dashed border-blue-500"></div>
+                <span class="px-2 text-[8px] text-blue-400 uppercase">Cadera</span>
+                <div class="flex-1 border-t border-dashed border-blue-500"></div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Instrucciones -->
+          <div class="space-y-4">
+            <div class="flex gap-3">
+              <span class="w-6 h-6 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">1</span>
+              <div>
+                <h4 class="font-bold text-sm mb-1">Pecho</h4>
+                <p class="text-xs text-gray-400">Medí alrededor de la parte más ancha de tu pecho, pasando la cinta por debajo de los brazos.</p>
+              </div>
+            </div>
+            
+            <div class="flex gap-3">
+              <span class="w-6 h-6 bg-yellow-500/20 text-yellow-400 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">2</span>
+              <div>
+                <h4 class="font-bold text-sm mb-1">Cintura</h4>
+                <p class="text-xs text-gray-400">Medí alrededor de la parte más angosta de tu cintura, generalmente a la altura del ombligo.</p>
+              </div>
+            </div>
+            
+            <div class="flex gap-3">
+              <span class="w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0">3</span>
+              <div>
+                <h4 class="font-bold text-sm mb-1">Cadera</h4>
+                <p class="text-xs text-gray-400">Medí alrededor de la parte más ancha de tus caderas, aproximadamente 20cm debajo de la cintura.</p>
+              </div>
+            </div>
+            
+            <div class="mt-6 p-4 bg-white/5 border border-white/10">
+              <p class="text-xs text-gray-400">
+                <strong class="text-white">💡 Tip:</strong> Usá una cinta métrica flexible y no la aprietes demasiado. Medí sobre ropa interior o ropa ajustada.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Footer -->
+      <div class="p-4 border-t border-white/10 bg-white/5">
+        <p class="text-center text-xs text-gray-500">
+          ¿Dudas sobre tu talla? 
+          <a href="https://wa.me/5491112345678?text=Hola!%20Necesito%20ayuda%20para%20elegir%20mi%20talla" target="_blank" class="text-emerald-400 hover:underline">
+            Escribinos por WhatsApp
+          </a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Botón flotante para abrir guía de tallas (aparece en páginas de producto) -->
+<button 
+  id="size-guide-trigger"
+  class="hidden fixed bottom-24 right-6 z-[80] bg-white/10 hover:bg-white/20 border border-white/20 px-4 py-2 text-xs uppercase tracking-widest transition-all duration-300 backdrop-blur-sm"
+>
+  📏 Guía de tallas
+</button>
+
+<script>
+  const modal = document.getElementById('size-guide-modal');
+  const backdrop = document.getElementById('size-guide-backdrop');
+  const content = document.getElementById('size-guide-content');
+  const closeBtn = document.getElementById('size-guide-close');
+  const trigger = document.getElementById('size-guide-trigger');
+  
+  // Tabs
+  const tabTable = document.getElementById('tab-table');
+  const tabCalculator = document.getElementById('tab-calculator');
+  const tabHowto = document.getElementById('tab-howto');
+  const contentTable = document.getElementById('content-table');
+  const contentCalculator = document.getElementById('content-calculator');
+  const contentHowto = document.getElementById('content-howto');
+  
+  // Calculator
+  const calcChest = document.getElementById('calc-chest') as HTMLInputElement;
+  const calcWaist = document.getElementById('calc-waist') as HTMLInputElement;
+  const calcHip = document.getElementById('calc-hip') as HTMLInputElement;
+  const calcSubmit = document.getElementById('calc-submit');
+  const calcResult = document.getElementById('calc-result');
+  const calcSize = document.getElementById('calc-size');
+  const calcNote = document.getElementById('calc-note');
+  
+  function openModal() {
+    if (!modal || !backdrop || !content) return;
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    
+    requestAnimationFrame(() => {
+      backdrop.classList.remove('opacity-0');
+      content.classList.remove('scale-95', 'opacity-0');
+      content.classList.add('scale-100', 'opacity-100');
+    });
+  }
+  
+  function closeModal() {
+    if (!backdrop || !content) return;
+    backdrop.classList.add('opacity-0');
+    content.classList.add('scale-95', 'opacity-0');
+    content.classList.remove('scale-100', 'opacity-100');
+    
+    setTimeout(() => {
+      if (modal) modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }, 300);
+  }
+  
+  function switchTab(activeTab: string) {
+    const tabs = [tabTable, tabCalculator, tabHowto];
+    const contents = [contentTable, contentCalculator, contentHowto];
+    
+    tabs.forEach((tab, i) => {
+      if (tab) {
+        if (tab.id === `tab-${activeTab}`) {
+          tab.classList.add('border-white', 'text-white');
+          tab.classList.remove('border-transparent', 'text-gray-400');
+          contents[i]?.classList.remove('hidden');
+        } else {
+          tab.classList.remove('border-white', 'text-white');
+          tab.classList.add('border-transparent', 'text-gray-400');
+          contents[i]?.classList.add('hidden');
+        }
+      }
+    });
+  }
+  
+  function calculateSize() {
+    const chest = parseInt(calcChest?.value || '0');
+    const waist = parseInt(calcWaist?.value || '0');
+    const hip = parseInt(calcHip?.value || '0');
+    
+    if (!chest && !waist && !hip) {
+      alert('Por favor ingresá al menos una medida');
+      return;
+    }
+    
+    // Tabla de referencia
+    const sizes = [
+      { name: 'XS', chest: [82, 86], waist: [62, 66], hip: [86, 90] },
+      { name: 'S', chest: [86, 90], waist: [66, 70], hip: [90, 94] },
+      { name: 'M', chest: [90, 94], waist: [70, 74], hip: [94, 98] },
+      { name: 'L', chest: [94, 98], waist: [74, 78], hip: [98, 102] },
+      { name: 'XL', chest: [98, 102], waist: [78, 82], hip: [102, 106] },
+      { name: 'XXL', chest: [102, 106], waist: [82, 86], hip: [106, 110] },
+    ];
+    
+    // Encontrar la mejor talla
+    let bestSize = 'M';
+    let bestScore = Infinity;
+    let note = '';
+    
+    for (const size of sizes) {
+      let score = 0;
+      let matches = 0;
+      
+      if (chest) {
+        const mid = (size.chest[0] + size.chest[1]) / 2;
+        score += Math.abs(chest - mid);
+        matches++;
+      }
+      if (waist) {
+        const mid = (size.waist[0] + size.waist[1]) / 2;
+        score += Math.abs(waist - mid);
+        matches++;
+      }
+      if (hip) {
+        const mid = (size.hip[0] + size.hip[1]) / 2;
+        score += Math.abs(hip - mid);
+        matches++;
+      }
+      
+      if (matches > 0) {
+        score = score / matches;
+        if (score < bestScore) {
+          bestScore = score;
+          bestSize = size.name;
+        }
+      }
+    }
+    
+    // Generar nota
+    if (bestScore > 5) {
+      note = 'Estás entre dos tallas. Si preferís un fit más holgado, elegí una talla más.';
+    } else {
+      note = 'Esta talla debería quedarte perfecta.';
+    }
+    
+    // Mostrar resultado
+    if (calcResult && calcSize && calcNote) {
+      calcResult.classList.remove('hidden');
+      calcSize.textContent = bestSize;
+      calcNote.textContent = note;
+      
+      // Resaltar fila en la tabla
+      document.querySelectorAll('tr[data-size]').forEach(row => {
+        if (row.getAttribute('data-size') === bestSize) {
+          row.classList.add('bg-emerald-500/20');
+        } else {
+          row.classList.remove('bg-emerald-500/20');
+        }
+      });
+    }
+  }
+  
+  // Event listeners
+  closeBtn?.addEventListener('click', closeModal);
+  backdrop?.addEventListener('click', closeModal);
+  content?.addEventListener('click', (e) => e.stopPropagation());
+  trigger?.addEventListener('click', openModal);
+  
+  tabTable?.addEventListener('click', () => switchTab('table'));
+  tabCalculator?.addEventListener('click', () => switchTab('calculator'));
+  tabHowto?.addEventListener('click', () => switchTab('howto'));
+  
+  calcSubmit?.addEventListener('click', calculateSize);
+  
+  // Cerrar con ESC
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+      closeModal();
+    }
+  });
+  
+  // Exponer función global para abrir desde otros componentes
+  (window as any).openSizeGuide = openModal;
+  
+  // Evento global para abrir guía de tallas
+  window.addEventListener('open-size-guide', openModal);
+  
+  // Mostrar trigger en páginas de producto
+  if (window.location.pathname.includes('/catalogo/') && window.location.pathname !== '/catalogo/') {
+    trigger?.classList.remove('hidden');
+  }
+</script>
+

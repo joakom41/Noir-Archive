@@ -218,8 +218,10 @@ import PaymentForm from "../../Components/PaymentForm.astro";
     // Estado global del checkout
     let currentDiscount = 0;
     let discountCode = '';
+    let transferDiscount = 0; // Descuento por transferencia bancaria
     const FREE_SHIPPING_THRESHOLD = 15000;
     const SHIPPING_COST = 2500;
+    const TRANSFER_DISCOUNT_PERCENT = 10; // 10% de descuento por transferencia
 
     function getCart() {
       return JSON.parse(localStorage.getItem("cart") || "[]");
@@ -269,9 +271,15 @@ import PaymentForm from "../../Components/PaymentForm.astro";
       // Calcular envío
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
       
-      // Calcular descuento
-      const discountAmount = subtotal * (currentDiscount / 100);
-      const total = subtotal - discountAmount + shipping;
+      // Calcular descuento por código
+      const codeDiscountAmount = subtotal * (currentDiscount / 100);
+      
+      // Calcular descuento por transferencia
+      const transferDiscountAmount = subtotal * (transferDiscount / 100);
+      
+      // Total de descuentos
+      const totalDiscountAmount = codeDiscountAmount + transferDiscountAmount;
+      const total = subtotal - totalDiscountAmount + shipping;
 
       // Actualizar UI
       const subtotalEl = document.getElementById("summary-subtotal");
@@ -287,10 +295,18 @@ import PaymentForm from "../../Components/PaymentForm.astro";
       }
       if (totalEl) totalEl.textContent = formatPrice(total);
       
-      // Mostrar descuento si aplica
-      if (currentDiscount > 0 && discountRow && discountEl) {
+      // Mostrar descuento si aplica (código + transferencia)
+      if (totalDiscountAmount > 0 && discountRow && discountEl) {
         discountRow.classList.remove('hidden');
-        discountEl.textContent = `-${formatPrice(discountAmount)}`;
+        let discountText = `-${formatPrice(totalDiscountAmount)}`;
+        if (currentDiscount > 0 && transferDiscount > 0) {
+          discountText += ` (${currentDiscount}% código + ${transferDiscount}% transf.)`;
+        } else if (transferDiscount > 0) {
+          discountText += ` (${transferDiscount}% transf.)`;
+        }
+        discountEl.textContent = discountText;
+      } else if (discountRow) {
+        discountRow.classList.add('hidden');
       }
 
       // Estado de botones
@@ -446,6 +462,25 @@ import PaymentForm from "../../Components/PaymentForm.astro";
       applyDiscountBtn?.click();
     }
 
+    // === DESCUENTO POR TRANSFERENCIA ===
+    const paymentMethodInputs = document.querySelectorAll('input[name="payment-method"]');
+    paymentMethodInputs.forEach(input => {
+      input.addEventListener('change', (e) => {
+        const method = (e.target as HTMLInputElement).value;
+        if (method === 'transfer') {
+          transferDiscount = TRANSFER_DISCOUNT_PERCENT;
+          showDiscountMessage(`¡${TRANSFER_DISCOUNT_PERCENT}% de descuento aplicado por transferencia!`, "success");
+        } else {
+          transferDiscount = 0;
+          // Solo ocultar mensaje si no hay código de descuento activo
+          if (currentDiscount === 0 && discountMessage) {
+            discountMessage.classList.add('hidden');
+          }
+        }
+        renderSummary();
+      });
+    });
+
     // === CONFIRMAR PEDIDO ===
     const placeOrderBtn = document.getElementById("place-order");
     placeOrderBtn?.addEventListener("click", async () => {
@@ -478,8 +513,10 @@ import PaymentForm from "../../Components/PaymentForm.astro";
       // Calculate total
       const subtotal = items.reduce((sum: number, item: any) => sum + item.price * item.qty, 0);
       const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
-      const discountAmount = subtotal * (currentDiscount / 100);
-      const total = subtotal - discountAmount + shipping;
+      const codeDiscountAmount = subtotal * (currentDiscount / 100);
+      const transferDiscountAmount = subtotal * (transferDiscount / 100);
+      const totalDiscountAmount = codeDiscountAmount + transferDiscountAmount;
+      const total = subtotal - totalDiscountAmount + shipping;
 
       // Disable button
       const btn = placeOrderBtn as HTMLButtonElement;
@@ -504,14 +541,31 @@ import PaymentForm from "../../Components/PaymentForm.astro";
             continue;
           }
 
+          let availableStock = 0;
+          
           if (product.stock && typeof product.stock === "object") {
-            const key = item.size && item.color ? `${item.size}|${item.color}` : "";
-            const availableStock = key ? (product.stock[key] ?? 0) : 0;
-            if (availableStock < item.qty) {
-              outOfStock.push(`${item.name} (${item.size} ${item.color})`);
+            // Stock por variantes (objeto JSONB)
+            if (item.size && item.color) {
+              // Producto con variantes
+              const key = `${item.size}|${item.color}`;
+              availableStock = product.stock[key] ?? 0;
+            } else {
+              // Producto con variantes pero sin selección (sumar todo el stock)
+              availableStock = Object.values(product.stock).reduce((sum: number, qty: any) => sum + (qty || 0), 0);
             }
-          } else if (typeof product.stock === "number" && product.stock < item.qty) {
-            outOfStock.push(`${item.name}`);
+          } else if (typeof product.stock === "number") {
+            // Stock simple (número)
+            availableStock = product.stock;
+          } else {
+            // Sin stock definido - asumir disponible
+            availableStock = 999;
+          }
+          
+          if (availableStock < item.qty) {
+            const variantInfo = item.size || item.color 
+              ? ` (${[item.size, item.color].filter(Boolean).join(' ')})`
+              : '';
+            outOfStock.push(`${item.name}${variantInfo}`);
           }
         }
 
@@ -535,8 +589,9 @@ import PaymentForm from "../../Components/PaymentForm.astro";
             total: total,
             subtotal: subtotal,
             shipping_cost: shipping,
-            discount_amount: discountAmount,
+            discount_amount: totalDiscountAmount,
             discount_code: discountCode || null,
+            transfer_discount: transferDiscount > 0 ? transferDiscountAmount : 0,
             status: "pending",
             payment_status: "pending",
             payment_method: paymentMethod,
@@ -568,14 +623,22 @@ import PaymentForm from "../../Components/PaymentForm.astro";
           if (!product) continue;
 
           if (product.stock && typeof product.stock === "object") {
-            const key = item.size && item.color ? `${item.size}|${item.color}` : "";
-            if (key && product.stock[key] !== undefined) {
-              const newStock = { ...product.stock };
-              newStock[key] = Math.max(0, newStock[key] - item.qty);
-              await supabase.from("products").update({ stock: newStock }).eq("id", item.id);
+            // Stock por variantes
+            if (item.size && item.color) {
+              const key = `${item.size}|${item.color}`;
+              if (product.stock[key] !== undefined) {
+                const newStock = { ...product.stock };
+                newStock[key] = Math.max(0, newStock[key] - item.qty);
+                await supabase.from("products").update({ stock: newStock, updated_at: new Date().toISOString() }).eq("id", item.id);
+              }
             }
+            // Si no tiene variantes seleccionadas pero el stock es objeto, no reducir
           } else if (typeof product.stock === "number") {
-            await supabase.from("products").update({ stock: Math.max(0, product.stock - item.qty) }).eq("id", item.id);
+            // Stock simple
+            await supabase.from("products").update({ 
+              stock: Math.max(0, product.stock - item.qty),
+              updated_at: new Date().toISOString()
+            }).eq("id", item.id);
           }
         }
 

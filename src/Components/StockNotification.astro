@@ -1,0 +1,156 @@
+---
+/**
+ * Componente para notificar cuando un producto vuelve a tener stock
+ * Se muestra cuando un producto está agotado
+ */
+
+interface Props {
+  productId: string;
+  productName: string;
+  size?: string;
+  color?: string;
+  class?: string;
+}
+
+const { productId, productName, size = '', color = '', class: className = '' } = Astro.props;
+---
+
+<div 
+  class={`stock-notification ${className}`}
+  data-product-id={productId}
+  data-product-name={productName}
+  data-size={size}
+  data-color={color}
+>
+  <div class="bg-white/5 border border-white/10 p-4">
+    <div class="flex items-start gap-3">
+      <div class="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center flex-shrink-0">
+        <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5zm0-10V2l5 5h-5zm-5 5H5l5 5V12zm0-10v5l-5-5h5z"></path>
+        </svg>
+      </div>
+      
+      <div class="flex-1">
+        <p class="text-sm font-medium text-white mb-1">
+          ¡Producto agotado!
+        </p>
+        <p class="text-xs text-gray-400 mb-3">
+          Dejanos tu email y te avisamos cuando vuelva a estar disponible.
+        </p>
+        
+        <form class="stock-notify-form flex gap-2">
+          <input 
+            type="email" 
+            required
+            placeholder="tu@email.com"
+            class="flex-1 bg-white/5 border border-white/20 px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-white/40"
+          />
+          <button 
+            type="submit"
+            class="px-4 py-2 bg-white text-black text-xs font-bold uppercase tracking-wider hover:bg-gray-200 transition-colors whitespace-nowrap"
+          >
+            Avisar
+          </button>
+        </form>
+        
+        <!-- Success message (hidden initially) -->
+        <div class="stock-notify-success hidden">
+          <div class="flex items-center gap-2 text-emerald-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span class="text-xs">¡Listo! Te avisaremos cuando haya stock.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.stock-notification').forEach(container => {
+    const form = container.querySelector('.stock-notify-form') as HTMLFormElement;
+    const successMsg = container.querySelector('.stock-notify-success') as HTMLElement;
+    const productId = container.getAttribute('data-product-id');
+    const productName = container.getAttribute('data-product-name');
+    const size = container.getAttribute('data-size');
+    const color = container.getAttribute('data-color');
+    
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const emailInput = form.querySelector('input[type="email"]') as HTMLInputElement;
+      const email = emailInput?.value?.trim();
+      
+      if (!email) return;
+      
+      const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '...';
+      }
+      
+      try {
+        const { supabase } = await import('../lib/supabase.js');
+        
+        // Guardar en tabla de notificaciones de stock
+        const { error } = await supabase
+          .from('stock_notifications')
+          .insert([{
+            email,
+            product_id: productId,
+            product_name: productName,
+            size: size || null,
+            color: color || null,
+            notified: false
+          }]);
+        
+        if (error) {
+          // Si la tabla no existe, guardar en localStorage como fallback
+          if (error.code === '42P01') {
+            const notifications = JSON.parse(localStorage.getItem('stock_notifications') || '[]');
+            notifications.push({
+              email,
+              product_id: productId,
+              product_name: productName,
+              size,
+              color,
+              created_at: new Date().toISOString()
+            });
+            localStorage.setItem('stock_notifications', JSON.stringify(notifications));
+          } else if (error.code !== '23505') { // Ignorar duplicados
+            throw error;
+          }
+        }
+        
+        // Mostrar éxito
+        form.classList.add('hidden');
+        successMsg?.classList.remove('hidden');
+        
+        // Toast
+        if ((window as any).showToast) {
+          (window as any).showToast('Te avisaremos cuando haya stock disponible', 'success');
+        }
+        
+      } catch (err) {
+        console.error('Error saving notification:', err);
+        
+        // Fallback a localStorage
+        const notifications = JSON.parse(localStorage.getItem('stock_notifications') || '[]');
+        notifications.push({
+          email,
+          product_id: productId,
+          product_name: productName,
+          size,
+          color,
+          created_at: new Date().toISOString()
+        });
+        localStorage.setItem('stock_notifications', JSON.stringify(notifications));
+        
+        form.classList.add('hidden');
+        successMsg?.classList.remove('hidden');
+      }
+    });
+  });
+</script>
+

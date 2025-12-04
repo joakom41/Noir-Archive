@@ -3,6 +3,7 @@ import Layout from "../../layouts/Layout.astro";
 import Navbar from "../../Components/Navbar.astro";
 import CartDrawer from "../../Components/CartDrawer.astro";
 import Breadcrumbs from "../../Components/Breadcrumbs.astro";
+import ShareButtons from "../../Components/ShareButtons.astro";
 import { supabase } from "../../lib/supabase";
 
 // Obtener todos los productos para generar las rutas estáticas
@@ -387,6 +388,14 @@ product.stock = product.stock || {};
           </div>
         </div>
 
+        <!-- Size Guide Link -->
+        <button 
+          id="open-size-guide-btn"
+          class="w-full py-3 border-t border-white/10 text-[10px] uppercase tracking-widest text-gray-400 hover:text-white hover:bg-white/5 transition-all flex items-center justify-center gap-2"
+        >
+          <span>📏</span> ¿No sabes tu talla? Consulta nuestra guía
+        </button>
+
         <!-- Buy Button Block -->
         <button
           id="d-add"
@@ -413,6 +422,11 @@ product.stock = product.stock || {};
               d="M12 4v16m8-8H4"></path>
           </svg>
         </button>
+        
+        <!-- Share Buttons -->
+        <div class="border-t border-white/10 p-4">
+          <ShareButtons productName={product.name} />
+        </div>
       </div>
     </div>
   </div>
@@ -674,22 +688,65 @@ product.stock = product.stock || {};
     }
   }
 
-  // Agregar al carrito
+  // Agregar al carrito con verificación de stock
   if (addBtn) {
     addBtn.addEventListener("click", () => {
-      if (!selectedSize || !selectedColor) return;
+      // Verificar que se hayan seleccionado talla y color si es necesario
+      const hasSizes = Array.isArray(psizes) && psizes.length > 0;
+      const hasColors = Array.isArray(pcolors) && pcolors.length > 0;
+      
+      if ((hasSizes && !selectedSize) || (hasColors && !selectedColor)) {
+        if (window.toast) {
+          window.toast.warning('Selecciona talla y color');
+        }
+        if (statusText) statusText.textContent = "SELECT_OPTIONS";
+        return;
+      }
+
+      // Verificar stock disponible
+      let stockQty = 0;
+      if (typeof pstock === 'object' && pstock !== null && !Array.isArray(pstock)) {
+        const key = `${selectedSize}|${selectedColor}`;
+        stockQty = pstock[key] ?? 0;
+      } else if (typeof pstock === 'number') {
+        stockQty = pstock;
+      } else {
+        stockQty = 999;
+      }
+
+      // Verificar cantidad en carrito
+      const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+      const existingItem = cart.find(
+        (x) => x.id === pid && x.size === selectedSize && x.color === selectedColor
+      );
+      const currentQtyInCart = existingItem?.qty || 0;
+
+      if (stockQty <= 0) {
+        if (window.toast) {
+          window.toast.error('Producto agotado');
+        }
+        if (statusText) statusText.textContent = "OUT_OF_STOCK";
+        return;
+      }
+
+      if (currentQtyInCart + 1 > stockQty) {
+        if (window.toast) {
+          window.toast.warning(`Solo hay ${stockQty} unidades disponibles`);
+        }
+        if (statusText) statusText.textContent = "MAX_STOCK_REACHED";
+        return;
+      }
 
       const item = {
         id: pid,
         name: pname,
         price: Number(pprice),
         image: pimage,
-        size: selectedSize,
-        color: selectedColor,
+        size: selectedSize || '',
+        color: selectedColor || '',
         qty: 1,
       };
 
-      const cart = JSON.parse(localStorage.getItem("cart") || "[]");
       const i = cart.findIndex(
         (x) =>
           x.id === item.id && x.size === item.size && x.color === item.color,
@@ -700,6 +757,11 @@ product.stock = product.stock || {};
       localStorage.setItem("cart", JSON.stringify(cart));
       window.dispatchEvent(new Event("cart-updated"));
 
+      // Mostrar toast de éxito
+      if (window.toast) {
+        window.toast.success(`${pname} agregado al carrito`);
+      }
+
       if (statusText) statusText.textContent = "ADDED_SUCCESS";
       setTimeout(() => {
         if (statusText) statusText.textContent = "SYSTEM_READY";
@@ -708,6 +770,16 @@ product.stock = product.stock || {};
       window.dispatchEvent(new Event("open-cart"));
     });
   }
+
+  // Botón para abrir guía de tallas
+  const sizeGuideBtn = document.getElementById('open-size-guide-btn');
+  sizeGuideBtn?.addEventListener('click', () => {
+    if (typeof (window as any).openSizeGuide === 'function') {
+      (window as any).openSizeGuide();
+    } else {
+      window.dispatchEvent(new Event('open-size-guide'));
+    }
+  });
 
   // Inicializar
   renderColors();

@@ -1,0 +1,93 @@
+---
+/**
+ * AuthProvider Component
+ * 
+ * Incluir en el Layout para:
+ * - Sincronizar estado de auth con Supabase
+ * - Persistir sesión en localStorage
+ * - Actualizar UI del navbar automáticamente
+ * - Escuchar cambios de sesión en tiempo real
+ */
+---
+
+<script>
+  import { supabase } from '../lib/supabase.js';
+  import { 
+    getAuthState, 
+    saveAuthState, 
+    clearAuthState, 
+    syncAuthWithSupabase,
+    updateNavbarUI 
+  } from '../lib/auth-state.js';
+
+  // Función principal de inicialización
+  async function initAuth() {
+    // 1. Primero, mostrar estado guardado inmediatamente (evita flash)
+    const cachedState = getAuthState();
+    
+    // Detectar si el nombre guardado parece ser un email/username en lugar del nombre real
+    const nameNeedsRefresh = cachedState.userData?.name && 
+      (cachedState.userData.name.toLowerCase() === cachedState.userData.name || 
+       cachedState.userData.name.length < 5 ||
+       /^[a-z0-9]+$/i.test(cachedState.userData.name));
+    
+    if (cachedState.isLoggedIn && cachedState.userData && !nameNeedsRefresh) {
+      updateNavbarUI(true, cachedState.userData.name);
+    }
+    
+    // 2. Siempre verificar con Supabase para obtener el nombre correcto
+    const { isLoggedIn, user } = await syncAuthWithSupabase(supabase);
+    
+    // 3. Actualizar UI con el nombre correcto
+    if (isLoggedIn) {
+      updateNavbarUI(true, user?.name);
+    } else if (!isLoggedIn && cachedState.isLoggedIn) {
+      updateNavbarUI(false, null);
+    }
+  }
+
+  // Escuchar cambios de sesión en tiempo real
+  supabase.auth.onAuthStateChange((event, session) => {
+    console.log('[Auth] State changed:', event);
+    
+    if (event === 'SIGNED_IN' && session?.user) {
+      const userData = {
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'User'
+      };
+      saveAuthState(true, userData);
+      updateNavbarUI(true, userData.name);
+    } 
+    else if (event === 'SIGNED_OUT') {
+      clearAuthState();
+      updateNavbarUI(false, null);
+    }
+    else if (event === 'TOKEN_REFRESHED' && session?.user) {
+      // Mantener sesión actualizada
+      const userData = {
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'User'
+      };
+      saveAuthState(true, userData);
+    }
+  });
+
+  // Inicializar cuando el DOM esté listo
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAuth);
+  } else {
+    initAuth();
+  }
+
+  // Exponer funciones globalmente para uso en otros scripts
+  (window as any).authUtils = {
+    getAuthState,
+    saveAuthState,
+    clearAuthState,
+    updateNavbarUI,
+    syncAuthWithSupabase: () => syncAuthWithSupabase(supabase)
+  };
+</script>
+

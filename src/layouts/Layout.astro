@@ -31,6 +31,10 @@ const ogImage = image.startsWith('http') ? image : `${siteUrl}${image}`;
 
 import "../styles/global.css";
 import ToastProvider from "../Components/ToastProvider.astro";
+import AuthProvider from "../Components/AuthProvider.astro";
+import WhatsAppButton from "../Components/WhatsAppButton.astro";
+import FirstVisitPopup from "../Components/FirstVisitPopup.astro";
+import SizeGuide from "../Components/SizeGuide.astro";
 ---
 
 <html lang="es" class="dark">
@@ -132,5 +136,17 @@ import ToastProvider from "../Components/ToastProvider.astro";
     
     <!-- Sistema de Notificaciones Toast -->
     <ToastProvider />
+    
+    <!-- Auth State Manager (sincroniza sesión en todas las páginas) -->
+    <AuthProvider />
+    
+    <!-- WhatsApp Flotante -->
+    <WhatsAppButton phoneNumber="5491112345678" />
+    
+    <!-- Pop-up Primera Visita -->
+    <FirstVisitPopup discountCode="BIENVENIDO15" discountPercent={15} delayMs={8000} />
+    
+    <!-- Guía de Tallas -->
+    <SizeGuide />
   </body>
 </html>

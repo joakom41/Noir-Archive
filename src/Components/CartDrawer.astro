@@ -36,6 +36,22 @@
     </div>
 
     <div class="border-t border-white/10 pt-6 space-y-4">
+      <!-- Barra de progreso envío gratis -->
+      <div id="shipping-progress-container" class="hidden">
+        <div class="flex items-center justify-between text-[10px] uppercase tracking-wider mb-2">
+          <span class="text-gray-400">Progreso envío gratis</span>
+          <span id="shipping-progress-text" class="text-emerald-400 font-bold"></span>
+        </div>
+        <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+          <div 
+            id="shipping-progress-bar"
+            class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-500 ease-out rounded-full"
+            style="width: 0%"
+          ></div>
+        </div>
+        <p id="shipping-progress-message" class="text-[10px] text-gray-400 mt-2 text-center"></p>
+      </div>
+
       <div class="flex items-center justify-between text-sm">
         <span class="text-gray-400 uppercase tracking-wider">Subtotal</span>
         <span id="cart-subtotal" class="font-mono text-white font-semibold"
@@ -72,13 +88,19 @@
 </div>
 
 <script type="module">
+  import { supabase } from "../lib/supabase.js";
+
   const drawer = document.getElementById("cart-drawer");
   const backdrop = document.getElementById("cart-backdrop");
   const closeBtn = document.getElementById("close-cart");
 
+  // Cache de stock para no hacer muchas consultas
+  let stockCache = {};
+  let lastStockFetch = 0;
+  const STOCK_CACHE_TTL = 30000; // 30 segundos
+
   function open() {
     drawer.classList.remove("hidden");
-    // Ya no bloqueamos el scroll - el fondo sigue funcional
   }
 
   function close() {
@@ -91,7 +113,6 @@
 
   window.addEventListener("open-cart", open);
   window.addEventListener("close-cart", close);
-  // El backdrop ya no cierra el drawer - permite interacción con el fondo
   closeBtn.addEventListener("click", close);
 
   function getCart() {
@@ -113,6 +134,63 @@
     }
   }
 
+  // Función para obtener stock desde Supabase o cache
+  async function getProductStock(productId) {
+    const now = Date.now();
+    
+    // Usar cache si es reciente
+    if (stockCache[productId] && (now - lastStockFetch) < STOCK_CACHE_TTL) {
+      return stockCache[productId];
+    }
+    
+    // Intentar primero con window.catalogProducts (si está disponible)
+    if (window.catalogProducts) {
+      const product = window.catalogProducts.find(p => p.id == productId);
+      if (product) {
+        stockCache[productId] = product.stock;
+        return product.stock;
+      }
+    }
+    
+    // Si no, consultar Supabase
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select('stock')
+        .eq('id', productId)
+        .single();
+      
+      if (!error && data) {
+        stockCache[productId] = data.stock;
+        lastStockFetch = now;
+        return data.stock;
+      }
+    } catch (e) {
+      console.error('Error fetching stock:', e);
+    }
+    
+    return null;
+  }
+
+  // Calcular stock disponible para un item
+  function calculateAvailableStock(stock, size, color) {
+    if (stock === null || stock === undefined) return 999;
+    
+    if (typeof stock === 'object' && stock !== null) {
+      // Stock por variantes
+      if (size && color) {
+        const key = `${size}|${color}`;
+        return stock[key] ?? 0;
+      }
+      // Si no hay variante específica, sumar todo
+      return Object.values(stock).reduce((sum, qty) => sum + (qty || 0), 0);
+    } else if (typeof stock === 'number') {
+      return stock;
+    }
+    
+    return 999;
+  }
+
   function render() {
     const items = getCart();
     const container = document.getElementById("cart-items");
@@ -129,11 +207,11 @@
         <div class="flex-1 min-w-0">
           <div class="font-bold text-white mb-1 font-mono text-sm">${item.name}</div>
           ${item.size || item.color ? '<div class="text-xs text-gray-400 mb-2">' + (item.size ? "Talla " + item.size : "") + (item.size && item.color ? " · " : "") + (item.color ? item.color : "") + "</div>" : ""}
-          <div class="text-sm text-gray-300 font-mono">$${item.price.toFixed(2)}</div>
+          <div class="text-sm text-gray-300 font-mono">$${item.price.toLocaleString('es-AR')}</div>
           <div class="flex items-center gap-2 mt-3">
             <button data-idx="${idx}" class="dec rounded border border-white/20 px-2 py-1 text-white hover:bg-white/10 text-xs ${item.qty <= 1 ? "opacity-50 cursor-not-allowed" : ""}" ${item.qty <= 1 ? "disabled" : ""}>−</button>
             <span class="text-white font-mono text-sm w-8 text-center">${item.qty}</span>
-            <button data-idx="${idx}" class="inc rounded border border-white/20 px-2 py-1 text-white hover:bg-white/10 text-xs">+</button>
+            <button data-idx="${idx}" data-id="${item.id}" data-size="${item.size || ''}" data-color="${item.color || ''}" class="inc rounded border border-white/20 px-2 py-1 text-white hover:bg-white/10 text-xs">+</button>
             <button data-idx="${idx}" class="rm text-red-400 hover:text-red-300 ml-auto text-xs uppercase tracking-wider">Quitar</button>
           </div>
         </div>
@@ -146,51 +224,93 @@
         '<div class="text-center text-gray-400 py-12 font-mono text-sm">Tu carrito está vacío</div>';
     }
 
-    const fmt = new Intl.NumberFormat("es-ES", {
+    const fmt = new Intl.NumberFormat("es-AR", {
       style: "currency",
-      currency: "USD",
+      currency: "ARS",
+      minimumFractionDigits: 0,
     });
-    const shipping = items.length ? (subtotal >= 50 ? 0 : 4.99) : 0;
-    document.getElementById("cart-subtotal").textContent = fmt.format(subtotal);
-    document.getElementById("cart-shipping").textContent = fmt.format(shipping);
-    document.getElementById("cart-total").textContent = fmt.format(
-      subtotal + shipping,
-    );
+    // Umbrales unificados con checkout: envío gratis +$15.000 ARS
+    const FREE_SHIPPING_THRESHOLD = 15000;
+    const SHIPPING_COST = 2500;
+    const shipping = items.length ? (subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST) : 0;
+    
+    const subtotalEl = document.getElementById("cart-subtotal");
+    const shippingEl = document.getElementById("cart-shipping");
+    const totalEl = document.getElementById("cart-total");
+    
+    // Barra de progreso de envío gratis
+    const progressContainer = document.getElementById("shipping-progress-container");
+    const progressBar = document.getElementById("shipping-progress-bar");
+    const progressText = document.getElementById("shipping-progress-text");
+    const progressMessage = document.getElementById("shipping-progress-message");
+    
+    if (items.length > 0 && progressContainer && progressBar && progressText && progressMessage) {
+      progressContainer.classList.remove("hidden");
+      
+      if (subtotal >= FREE_SHIPPING_THRESHOLD) {
+        // Ya tiene envío gratis
+        progressBar.style.width = "100%";
+        progressText.textContent = "¡CONSEGUIDO!";
+        progressMessage.innerHTML = `<span class="text-emerald-400">🎉 ¡Felicitaciones! Tienes envío GRATIS</span>`;
+        progressBar.className = "h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-500 ease-out rounded-full";
+      } else {
+        const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
+        const percentage = Math.min((subtotal / FREE_SHIPPING_THRESHOLD) * 100, 100);
+        progressBar.style.width = percentage + "%";
+        progressText.textContent = `${Math.round(percentage)}%`;
+        progressMessage.innerHTML = `¡Agregá <span class="text-white font-bold">${fmt.format(remaining)}</span> más para envío GRATIS!`;
+        
+        // Cambiar color según progreso
+        if (percentage >= 75) {
+          progressBar.className = "h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-500 ease-out rounded-full";
+        } else if (percentage >= 50) {
+          progressBar.className = "h-full bg-gradient-to-r from-yellow-600 to-yellow-400 transition-all duration-500 ease-out rounded-full";
+        } else {
+          progressBar.className = "h-full bg-gradient-to-r from-orange-600 to-orange-400 transition-all duration-500 ease-out rounded-full";
+        }
+      }
+    } else if (progressContainer) {
+      progressContainer.classList.add("hidden");
+    }
+    
+    if (subtotalEl) subtotalEl.textContent = fmt.format(subtotal);
+    if (shippingEl) {
+      shippingEl.textContent = shipping === 0 ? 'GRATIS' : fmt.format(shipping);
+      shippingEl.className = shipping === 0 ? 'font-mono text-emerald-400 font-semibold' : 'font-mono text-white';
+    }
+    if (totalEl) totalEl.textContent = fmt.format(subtotal + shipping);
 
     const checkoutBtn = document.getElementById("checkout");
     const clearBtn = document.getElementById("clear-cart");
     checkoutBtn.disabled = items.length === 0;
     clearBtn.disabled = items.length === 0;
 
+    // Event listeners para incrementar cantidad con verificación de stock
     container.querySelectorAll(".inc").forEach((b) =>
       b.addEventListener("click", async (e) => {
-        const i = Number(e.currentTarget.getAttribute("data-idx"));
+        const btn = e.currentTarget;
+        const idx = Number(btn.getAttribute("data-idx"));
+        const productId = btn.getAttribute("data-id");
+        const size = btn.getAttribute("data-size");
+        const color = btn.getAttribute("data-color");
+        
         const c = getCart();
-        const item = c[i];
+        const item = c[idx];
         
         // Verificar stock disponible
-        const product = window.catalogProducts?.find((p) => p.id == item.id);
-        if (product) {
-          let maxStock = 999;
-          
-          if (typeof product.stock === 'object' && product.stock !== null) {
-            const key = `${item.size}|${item.color}`;
-            maxStock = product.stock[key] ?? 0;
-          } else if (typeof product.stock === 'number') {
-            maxStock = product.stock;
+        const stock = await getProductStock(productId || item.id);
+        const maxStock = calculateAvailableStock(stock, size || item.size, color || item.color);
+        
+        if (item.qty + 1 > maxStock) {
+          if (window.toast) {
+            window.toast.warning(`Solo hay ${maxStock} unidades disponibles`);
+          } else {
+            alert(`Solo hay ${maxStock} unidades disponibles`);
           }
-          
-          if (item.qty + 1 > maxStock) {
-            if (window.toast) {
-              window.toast.warning(`Solo hay ${maxStock} unidades disponibles`);
-            } else {
-              alert(`Solo hay ${maxStock} unidades disponibles`);
-            }
-            return;
-          }
+          return;
         }
         
-        c[i].qty += 1;
+        c[idx].qty += 1;
         setCart(c);
         render();
       }),
@@ -223,6 +343,12 @@
 
     updateCartCount();
   }
+
+  // Limpiar cache cuando se actualiza el stock
+  window.addEventListener("stock-updated", () => {
+    stockCache = {};
+    lastStockFetch = 0;
+  });
 
   window.addEventListener("cart-updated", render);
   render();

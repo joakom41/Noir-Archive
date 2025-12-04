@@ -190,10 +190,11 @@ if (error) {
         </div>
       </section>
 
-      <!-- Filtros -->
+      <!-- Filtros Avanzados -->
       <section class="border-b border-white/10 bg-white/5 sticky top-14 z-40">
         <div class="container mx-auto px-6 py-4">
-          <div class="flex flex-wrap gap-3 justify-center">
+          <!-- Categorías -->
+          <div class="flex flex-wrap gap-3 justify-center mb-4">
             <button
               data-filter="todos"
               class="filter-btn active px-6 py-2 border border-white/30 text-xs uppercase tracking-widest hover:bg-white/10 transition-all"
@@ -224,6 +225,72 @@ if (error) {
             >
               Calzado
             </button>
+          </div>
+          
+          <!-- Filtros adicionales -->
+          <div class="flex flex-wrap items-center justify-center gap-4 pt-3 border-t border-white/10">
+            <!-- Ordenar por -->
+            <div class="flex items-center gap-2">
+              <label class="text-[10px] uppercase tracking-wider text-gray-400">Ordenar:</label>
+              <select 
+                id="sort-select"
+                class="bg-transparent border border-white/20 text-white text-xs px-3 py-1.5 focus:outline-none focus:border-white/40 cursor-pointer"
+              >
+                <option value="newest" class="bg-black">Más recientes</option>
+                <option value="price-low" class="bg-black">Menor precio</option>
+                <option value="price-high" class="bg-black">Mayor precio</option>
+                <option value="name" class="bg-black">Nombre A-Z</option>
+              </select>
+            </div>
+            
+            <!-- Rango de precio -->
+            <div class="flex items-center gap-2">
+              <label class="text-[10px] uppercase tracking-wider text-gray-400">Precio:</label>
+              <select 
+                id="price-filter"
+                class="bg-transparent border border-white/20 text-white text-xs px-3 py-1.5 focus:outline-none focus:border-white/40 cursor-pointer"
+              >
+                <option value="all" class="bg-black">Todos</option>
+                <option value="0-5000" class="bg-black">Hasta $5.000</option>
+                <option value="5000-15000" class="bg-black">$5.000 - $15.000</option>
+                <option value="15000-30000" class="bg-black">$15.000 - $30.000</option>
+                <option value="30000+" class="bg-black">Más de $30.000</option>
+              </select>
+            </div>
+            
+            <!-- Tallas -->
+            <div class="flex items-center gap-2">
+              <label class="text-[10px] uppercase tracking-wider text-gray-400">Talla:</label>
+              <div class="flex gap-1">
+                <button data-size="S" class="size-filter-btn px-2 py-1 border border-white/20 text-[10px] hover:bg-white/10 transition-all">S</button>
+                <button data-size="M" class="size-filter-btn px-2 py-1 border border-white/20 text-[10px] hover:bg-white/10 transition-all">M</button>
+                <button data-size="L" class="size-filter-btn px-2 py-1 border border-white/20 text-[10px] hover:bg-white/10 transition-all">L</button>
+                <button data-size="XL" class="size-filter-btn px-2 py-1 border border-white/20 text-[10px] hover:bg-white/10 transition-all">XL</button>
+              </div>
+            </div>
+            
+            <!-- Mostrar solo con stock -->
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input 
+                type="checkbox" 
+                id="stock-filter"
+                class="w-4 h-4 accent-white bg-transparent border border-white/20"
+              />
+              <span class="text-[10px] uppercase tracking-wider text-gray-400">Solo disponibles</span>
+            </label>
+            
+            <!-- Limpiar filtros -->
+            <button 
+              id="clear-filters"
+              class="text-[10px] uppercase tracking-wider text-gray-500 hover:text-white transition-colors underline"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+          
+          <!-- Contador de resultados -->
+          <div class="text-center mt-3">
+            <span id="results-count" class="text-[10px] text-gray-500 font-mono"></span>
           </div>
         </div>
       </section>
@@ -394,6 +461,7 @@ if (error) {
 
     // Update user navbar from client-side
     import { supabase } from "../../lib/supabase.js";
+    import { clearAuthState } from "../../lib/auth-state.js";
 
     async function updateUserNavbar() {
       const {
@@ -438,6 +506,7 @@ if (error) {
         if (logoutBtn) {
           logoutBtn.classList.remove("hidden");
           logoutBtn.onclick = async () => {
+            clearAuthState();
             await supabase.auth.signOut();
             window.location.href = "/";
           };
@@ -452,39 +521,198 @@ if (error) {
     // Update navbar when page loads
     updateUserNavbar();
 
-    // Sistema de filtros
+    // Sistema de filtros avanzados
     const filterBtns = document.querySelectorAll<HTMLElement>(".filter-btn");
-    const productItems =
-      document.querySelectorAll<HTMLElement>(".product-item");
-
-    filterBtns.forEach((btn) => {
-      btn.addEventListener("click", function (this: HTMLElement) {
-        const filterValue = this.dataset.filter;
-
-        // Actualizar estilos de botones
-        filterBtns.forEach((b) => {
-          b.classList.remove("active");
-          b.classList.add("border-white/20");
-          b.classList.remove("border-white/30");
-        });
-
-        this.classList.add("active", "border-white/30");
-        this.classList.remove("border-white/20");
-
-        // Filtrar productos
-        productItems.forEach((item) => {
-          const itemCategory = item.dataset.category;
-
-          if (filterValue === "todos" || itemCategory === filterValue) {
-            item.style.display = "block";
+    const sizeBtns = document.querySelectorAll<HTMLElement>(".size-filter-btn");
+    const productItems = document.querySelectorAll<HTMLElement>(".product-item");
+    const sortSelect = document.getElementById("sort-select") as HTMLSelectElement;
+    const priceFilter = document.getElementById("price-filter") as HTMLSelectElement;
+    const stockFilter = document.getElementById("stock-filter") as HTMLInputElement;
+    const clearFiltersBtn = document.getElementById("clear-filters");
+    const resultsCount = document.getElementById("results-count");
+    
+    // Estado de filtros
+    let activeFilters = {
+      category: "todos",
+      sizes: [] as string[],
+      priceRange: "all",
+      sort: "newest",
+      onlyInStock: false
+    };
+    
+    // Función principal de filtrado
+    function applyFilters() {
+      let visibleCount = 0;
+      const productsArray = Array.from(productItems);
+      
+      // Primero filtrar
+      productsArray.forEach((item) => {
+        const category = item.dataset.category || "todos";
+        const productId = item.querySelector('[data-product-id]')?.getAttribute('data-product-id');
+        const product = (window as any).catalogProducts?.find((p: any) => p.id == productId);
+        
+        let visible = true;
+        
+        // Filtro de categoría
+        if (activeFilters.category !== "todos" && category !== activeFilters.category) {
+          visible = false;
+        }
+        
+        // Filtro de precio
+        if (visible && activeFilters.priceRange !== "all" && product) {
+          const price = product.price;
+          if (activeFilters.priceRange === "0-5000" && price > 5000) visible = false;
+          else if (activeFilters.priceRange === "5000-15000" && (price < 5000 || price > 15000)) visible = false;
+          else if (activeFilters.priceRange === "15000-30000" && (price < 15000 || price > 30000)) visible = false;
+          else if (activeFilters.priceRange === "30000+" && price < 30000) visible = false;
+        }
+        
+        // Filtro de tallas
+        if (visible && activeFilters.sizes.length > 0 && product) {
+          const productSizes = product.sizes || [];
+          const hasMatchingSize = activeFilters.sizes.some(size => productSizes.includes(size));
+          if (!hasMatchingSize) visible = false;
+        }
+        
+        // Filtro de stock
+        if (visible && activeFilters.onlyInStock && product) {
+          let totalStock = 0;
+          if (typeof product.stock === 'object' && product.stock !== null) {
+            totalStock = Object.values(product.stock).reduce((sum: number, qty: any) => sum + (Number(qty) || 0), 0);
+          } else if (typeof product.stock === 'number') {
+            totalStock = product.stock;
           } else {
-            item.style.display = "none";
+            totalStock = 999;
+          }
+          if (totalStock <= 0) visible = false;
+        }
+        
+        item.style.display = visible ? "block" : "none";
+        if (visible) visibleCount++;
+      });
+      
+      // Ordenar elementos visibles
+      const grid = document.getElementById("products-grid");
+      if (grid && (window as any).catalogProducts) {
+        const visibleProducts = productsArray.filter(item => item.style.display !== "none");
+        
+        visibleProducts.sort((a, b) => {
+          const idA = a.querySelector('[data-product-id]')?.getAttribute('data-product-id');
+          const idB = b.querySelector('[data-product-id]')?.getAttribute('data-product-id');
+          const productA = (window as any).catalogProducts.find((p: any) => p.id == idA);
+          const productB = (window as any).catalogProducts.find((p: any) => p.id == idB);
+          
+          if (!productA || !productB) return 0;
+          
+          switch (activeFilters.sort) {
+            case "price-low":
+              return productA.price - productB.price;
+            case "price-high":
+              return productB.price - productA.price;
+            case "name":
+              return productA.name.localeCompare(productB.name);
+            case "newest":
+            default:
+              return 0; // Mantener orden original
           }
         });
+        
+        // Reordenar en el DOM
+        visibleProducts.forEach(item => grid.appendChild(item));
+      }
+      
+      // Actualizar contador
+      if (resultsCount) {
+        resultsCount.textContent = `${visibleCount} producto${visibleCount !== 1 ? 's' : ''} encontrado${visibleCount !== 1 ? 's' : ''}`;
+      }
+    }
+    
+    // Event listeners para categorías
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", function (this: HTMLElement) {
+        const filterValue = this.dataset.filter || "todos";
+        activeFilters.category = filterValue;
+        
+        filterBtns.forEach((b) => {
+          b.classList.remove("active", "border-white/30");
+          b.classList.add("border-white/20");
+        });
+        this.classList.add("active", "border-white/30");
+        this.classList.remove("border-white/20");
+        
+        applyFilters();
       });
     });
+    
+    // Event listeners para tallas
+    sizeBtns.forEach((btn) => {
+      btn.addEventListener("click", function (this: HTMLElement) {
+        const size = this.dataset.size || "";
+        
+        if (activeFilters.sizes.includes(size)) {
+          activeFilters.sizes = activeFilters.sizes.filter(s => s !== size);
+          this.classList.remove("bg-white", "text-black");
+          this.classList.add("border-white/20");
+        } else {
+          activeFilters.sizes.push(size);
+          this.classList.add("bg-white", "text-black");
+          this.classList.remove("border-white/20");
+        }
+        
+        applyFilters();
+      });
+    });
+    
+    // Event listener para ordenar
+    sortSelect?.addEventListener("change", () => {
+      activeFilters.sort = sortSelect.value;
+      applyFilters();
+    });
+    
+    // Event listener para precio
+    priceFilter?.addEventListener("change", () => {
+      activeFilters.priceRange = priceFilter.value;
+      applyFilters();
+    });
+    
+    // Event listener para stock
+    stockFilter?.addEventListener("change", () => {
+      activeFilters.onlyInStock = stockFilter.checked;
+      applyFilters();
+    });
+    
+    // Limpiar filtros
+    clearFiltersBtn?.addEventListener("click", () => {
+      activeFilters = {
+        category: "todos",
+        sizes: [],
+        priceRange: "all",
+        sort: "newest",
+        onlyInStock: false
+      };
+      
+      filterBtns.forEach((b) => {
+        b.classList.remove("active", "border-white/30");
+        b.classList.add("border-white/20");
+      });
+      filterBtns[0]?.classList.add("active", "border-white/30");
+      
+      sizeBtns.forEach((b) => {
+        b.classList.remove("bg-white", "text-black");
+        b.classList.add("border-white/20");
+      });
+      
+      if (sortSelect) sortSelect.value = "newest";
+      if (priceFilter) priceFilter.value = "all";
+      if (stockFilter) stockFilter.checked = false;
+      
+      applyFilters();
+    });
+    
+    // Aplicar filtros iniciales
+    applyFilters();
 
-    // Newsletter
+    // Newsletter (con Supabase)
     const newsletterForm = document.getElementById(
       "newsletter-form",
     ) as HTMLFormElement | null;
@@ -499,35 +727,56 @@ if (error) {
         const email = emailInput?.value.trim() || "";
         if (!email || !newsletterMessage) return;
 
+        // Validar formato de email
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          newsletterMessage.textContent = "Email inválido.";
+          newsletterMessage.className = "mt-2 text-xs font-mono text-red-400";
+          newsletterMessage.classList.remove("hidden");
+          return;
+        }
+
         try {
           newsletterMessage.textContent = "Suscribiendo...";
           newsletterMessage.className = "mt-2 text-xs font-mono text-gray-400";
           newsletterMessage.classList.remove("hidden");
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-          const subscribers: string[] = JSON.parse(
-            localStorage.getItem("newsletter_subscribers") || "[]",
-          );
+          
+          // Intentar insertar en Supabase
+          const { error } = await supabase
+            .from('newsletter_subscribers')
+            .insert([{ email, source: 'catalogo' }]);
 
-          if (subscribers.includes(email)) {
-            newsletterMessage.textContent = "Ya estás suscrito.";
-            newsletterMessage.className =
-              "mt-2 text-xs font-mono text-yellow-400";
+          if (error) {
+            // Si el error es por duplicado
+            if (error.code === '23505') {
+              newsletterMessage.textContent = "Ya estás suscrito.";
+              newsletterMessage.className = "mt-2 text-xs font-mono text-yellow-400";
+            } else {
+              // Fallback a localStorage si hay otro error
+              console.warn('Newsletter Supabase error, using localStorage:', error);
+              const subscribers: string[] = JSON.parse(
+                localStorage.getItem("newsletter_subscribers") || "[]",
+              );
+              if (subscribers.includes(email)) {
+                newsletterMessage.textContent = "Ya estás suscrito.";
+                newsletterMessage.className = "mt-2 text-xs font-mono text-yellow-400";
+              } else {
+                subscribers.push(email);
+                localStorage.setItem("newsletter_subscribers", JSON.stringify(subscribers));
+                newsletterMessage.textContent = "¡Suscripción exitosa! Gracias.";
+                newsletterMessage.className = "mt-2 text-xs font-mono text-green-400";
+                if (emailInput) emailInput.value = "";
+              }
+            }
           } else {
-            subscribers.push(email);
-            localStorage.setItem(
-              "newsletter_subscribers",
-              JSON.stringify(subscribers),
-            );
             newsletterMessage.textContent = "¡Suscripción exitosa! Gracias.";
-            newsletterMessage.className =
-              "mt-2 text-xs font-mono text-green-400";
+            newsletterMessage.className = "mt-2 text-xs font-mono text-green-400";
             if (emailInput) emailInput.value = "";
           }
 
           setTimeout(() => newsletterMessage?.classList.add("hidden"), 3000);
         } catch (error) {
-          newsletterMessage.textContent =
-            "Error al suscribir. Intenta de nuevo.";
+          console.error('Newsletter error:', error);
+          newsletterMessage.textContent = "Error al suscribir. Intenta de nuevo.";
           newsletterMessage.className = "mt-2 text-xs font-mono text-red-400";
         }
       });

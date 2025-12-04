@@ -1,18 +1,18 @@
 <div
   id="product-modal"
-  class="fixed inset-0 hidden z-[200] pointer-events-none"
+  class="fixed inset-0 hidden z-[200]"
   aria-labelledby="modal-title"
   role="dialog"
-  aria-modal="false"
+  aria-modal="true"
 >
-  <!-- Backdrop oscuro con blur suave - NO bloquea interacciones -->
+  <!-- Backdrop oscuro con blur - Click to close -->
   <div
     id="pm-backdrop"
-    class="absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity opacity-0 pointer-events-none"
+    class="absolute inset-0 bg-black/70 backdrop-blur-md transition-opacity duration-300 opacity-0 cursor-pointer"
   >
   </div>
 
-  <div class="absolute inset-0 flex items-center justify-center p-4 py-8 pointer-events-none">
+  <div class="absolute inset-0 flex items-center justify-center p-4 py-8">
     <!-- Noise & Texture Overlay -->
     <div
       class="fixed inset-0 bg-noise opacity-[0.05] pointer-events-none z-10 mix-blend-overlay"
@@ -164,201 +164,6 @@
         <!-- Image Container -->
         <div
           class="relative w-full h-full flex items-center justify-center overflow-hidden p-4 transition-all duration-800"
-        >
-          <div class="relative w-full h-full shadow-2xl shadow-black/50">
-            <img
-              id="pm-image"
-              src=""
-              alt="Producto"
-              class="w-full h-full object-cover transition-all duration-500 ease-out group-hover:scale-105"
-            />
-            <!-- Glitch Overlay on Hover -->
-            <div
-              class="absolute inset-0 bg-white/5 mix-blend-overlay opacity-0 group-hover:opacity-100 transition-opacity duration-100"
-            >
-            </div>
-
-            <!-- Corner Brackets to Image -->
-            <div
-              class="absolute top-4 left-4 w-4 h-4 border-t border-l border-white/30"
-            >
-            </div>
-            <div
-              class="absolute bottom-4 right-4 w-4 h-4 border-b border-r border-white/30"
-            >
-            </div>
-          </div>
-        </div>
-
-        <!-- Floating Status -->
-        <div
-          class="absolute bottom-6 left-6 flex items-center gap-3 bg-black/40 backdrop-blur-sm px-3 py-1 border border-white/10"
-        >
-          <div class="flex gap-1">
-            <div class="w-0.5 h-2 bg-emerald-500"></div>
-            <div class="w-0.5 h-2 bg-white/20"></div>
-            <div class="w-0.5 h-2 bg-white/20"></div>
-            <div class="w-0.5 h-2 bg-white/20"></div>
-          </div>
-          <span
-            class="text-[8px] font-mono text-white/70 tracking-widest"
-            id="pm-status-text">SYSTEM_READY</span
-          >
-        </div>
-
-        <!-- Thumbnails at bottom -->
-        <div class="absolute bottom-6 right-6 flex gap-2" id="pm-thumbs"></div>
-      </div>
-
-      <!-- Right: Controls & Buy -->
-      <div class="col-span-3 flex flex-col relative bg-white/[0.01]">
-        <!-- Top Actions -->
-        <div
-          class="p-6 border-b border-white/10 flex justify-between items-center"
-        >
-          <span class="text-[8px] font-mono text-neutral-600">PRODUCT.V1</span>
-          <button
-            id="pm-close"
-            class="text-white/80 hover:text-white cursor-pointer transition-colors"
-          >
-            <svg
-              class="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Color Selector Block -->
-        <div class="px-8 pt-6 pb-4 border-b border-white/10">
-          <p
-            class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] text-right pb-2 mb-3"
-          >
-            Color
-          </p>
-          <div id="pm-colors" class="flex flex-col items-end gap-2">
-            <!-- Se llena con JS -->
-          </div>
-        </div>
-
-        <!-- Size Selector Block -->
-        <div
-          class="flex-1 flex flex-col justify-center px-8 space-y-8 relative"
-        >
-          <!-- Vertical Guide Line -->
-          <div class="absolute right-6 top-0 h-full w-[1px] bg-white/5"></div>
-
-          <div class="space-y-4">
-            <p
-              class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] text-right border-b border-white/10 pb-2 mb-4"
-            >
-              Select Size
-            </p>
-            <div id="pm-sizes" class="flex flex-col items-end gap-2">
-              <!-- Se llena con JS -->
-            </div>
-          </div>
-
-          <!-- Price Block -->
-          <div class="text-right space-y-2 pt-8 border-t border-white/10">
-            <p
-              class="text-[8px] text-neutral-500 uppercase tracking-[0.2em] flex justify-end gap-2 items-center"
-            >
-              <span class="w-1 h-1 bg-white/20 rounded-full animate-pulse"
-              ></span>
-              Unit Price
-            </p>
-            <div class="flex items-start justify-end gap-1">
-              <span class="text-xs font-mono text-neutral-400 mt-1">$</span>
-              <span
-                id="pm-price"
-                class="text-5xl font-serif text-white tracking-tighter"></span>
-            </div>
-          </div>
-
-          <!-- Stock Info -->
-          <div
-            id="pm-stock"
-            class="text-right text-[8px] font-mono text-neutral-500 h-4"
-          >
-          </div>
-        </div>
-
-        <!-- Buy Button Block -->
-        <button
-          id="pm-add"
-          class="h-20 border-t border-white/10 bg-white/5 hover:bg-white text-white hover:text-black transition-all duration-500 flex items-center justify-between px-8 group relative overflow-hidden"
-          disabled
-        >
-          <div
-            class="absolute inset-0 bg-white transform translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-in-out z-0"
-          >
-          </div>
-          <span
-            class="text-[10px] font-bold tracking-[0.3em] uppercase relative z-10"
-            >Add to Cart</span
-          >
-          <svg
-            class="w-4 h-4 transition-transform duration-500 group-hover:rotate-90 relative z-10"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M12 4v16m8-8H4"></path>
-          </svg>
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<style>
-  @keyframes scan {
-    from {
-      top: -10%;
-    }
-    to {
-      top: 110%;
-    }
-  }
-
-  .animate-scan {
-    animation: scan 4s linear infinite;
-  }
-
-  .font-script {
-    font-family: "Brush Script MT", cursive;
-  }
-
-  .perspective-1000 {
-        id="product-center"
-      >
-        <!-- Grid Lines Overlay -->
-        <div
-          class="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"
-        >
-        </div>
-
-        <!-- Scanning Line Animation -->
-        <div
-          class="absolute inset-0 bg-gradient-to-b from-transparent via-white/5 to-transparent h-[10%] z-30 pointer-events-none animate-scan"
-        >
-        </div>
-
-        <!-- Image Container -->
-        <div
-          class="relative w-full h-full flex items-center justify-center overflow-hidden p-12 transition-all duration-800"
         >
           <div class="relative w-full h-full shadow-2xl shadow-black/50">
             <img
@@ -837,7 +642,14 @@
 
   // Event Listeners
   closeBtn?.addEventListener("click", closeModal);
-  // El backdrop ya no cierra el modal - permite interacción con el fondo
+  
+  // Click outside to close (backdrop)
+  backdrop?.addEventListener("click", closeModal);
+  
+  // Prevent closing when clicking inside the panel
+  panel?.addEventListener("click", (e) => {
+    e.stopPropagation();
+  });
 
   addBtn?.addEventListener("click", () => {
     if (!currentProduct) return;

@@ -73,6 +73,7 @@
 
 <script>
   import { supabase } from "../lib/supabase.js";
+  import { clearAuthState } from "../lib/auth-state.js";
 
   const btn = document.getElementById("cart-btn");
   const nav = document.querySelector("nav");
@@ -236,6 +237,9 @@
       logoutBtn.disabled = true;
       logoutBtn.textContent = "...";
 
+      // Limpiar estado de auth en localStorage
+      clearAuthState();
+      
       await supabase.auth.signOut();
       await refreshUserUI();
 

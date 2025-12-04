@@ -1,0 +1,307 @@
+---
+/**
+ * Pop-up de primera visita con descuento
+ * Se muestra solo a visitantes nuevos que no se han suscrito
+ */
+
+interface Props {
+  discountCode?: string;
+  discountPercent?: number;
+  delayMs?: number;
+}
+
+const { 
+  discountCode = "BIENVENIDO15",
+  discountPercent = 15,
+  delayMs = 8000 // Mostrar después de 8 segundos
+} = Astro.props;
+---
+
+<div 
+  id="first-visit-popup" 
+  class="fixed inset-0 z-[200] hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="popup-title"
+>
+  <!-- Backdrop -->
+  <div 
+    id="popup-backdrop"
+    class="absolute inset-0 bg-black/80 backdrop-blur-sm opacity-0 transition-opacity duration-300"
+  ></div>
+  
+  <!-- Modal -->
+  <div class="absolute inset-0 flex items-center justify-center p-4">
+    <div 
+      id="popup-content"
+      class="relative w-full max-w-md bg-black border border-white/20 p-8 transform scale-95 opacity-0 transition-all duration-300"
+    >
+      <!-- Decorative corners -->
+      <div class="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-white/60"></div>
+      <div class="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-white/60"></div>
+      <div class="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-white/60"></div>
+      <div class="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-white/60"></div>
+      
+      <!-- Close button -->
+      <button 
+        id="popup-close"
+        class="absolute top-4 right-4 text-white/50 hover:text-white transition-colors"
+        aria-label="Cerrar"
+      >
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+      
+      <!-- Content -->
+      <div class="text-center">
+        <!-- Badge -->
+        <div class="inline-block px-3 py-1 border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 text-[10px] uppercase tracking-widest font-bold mb-6">
+          Oferta exclusiva
+        </div>
+        
+        <!-- Title -->
+        <h2 id="popup-title" class="font-gothic text-4xl mb-4 text-white">
+          BIENVENIDO AL<br/>ARCHIVO
+        </h2>
+        
+        <!-- Discount display -->
+        <div class="relative my-8">
+          <div class="absolute inset-0 flex items-center justify-center">
+            <div class="w-32 h-32 border border-white/10 rotate-45"></div>
+          </div>
+          <div class="relative">
+            <span class="text-6xl font-bold text-white">{discountPercent}</span>
+            <span class="text-2xl text-white/70">%</span>
+            <p class="text-sm text-gray-400 mt-1">DE DESCUENTO</p>
+          </div>
+        </div>
+        
+        <!-- Description -->
+        <p class="text-sm text-gray-400 mb-6">
+          Suscríbete a nuestro newsletter y obtén un descuento exclusivo en tu primera compra.
+        </p>
+        
+        <!-- Form -->
+        <form id="popup-form" class="space-y-4">
+          <div class="relative">
+            <input 
+              type="email" 
+              id="popup-email"
+              required
+              placeholder="tu@email.com"
+              class="w-full bg-white/5 border border-white/20 px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-white/40 transition-colors font-mono text-sm"
+            />
+          </div>
+          
+          <button 
+            type="submit"
+            id="popup-submit"
+            class="w-full bg-white text-black py-3 font-bold text-sm uppercase tracking-widest hover:bg-gray-200 transition-colors"
+          >
+            OBTENER MI {discountPercent}% OFF
+          </button>
+        </form>
+        
+        <!-- Success state (hidden initially) -->
+        <div id="popup-success" class="hidden">
+          <div class="py-8">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-500/20 flex items-center justify-center">
+              <svg class="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">¡Listo!</h3>
+            <p class="text-gray-400 text-sm mb-4">Tu código de descuento:</p>
+            <div class="bg-white/10 border border-white/20 py-3 px-6 inline-block">
+              <span id="discount-code-display" class="font-mono text-xl text-white font-bold tracking-widest">{discountCode}</span>
+            </div>
+            <button 
+              id="copy-code"
+              class="block w-full mt-4 text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+            >
+              📋 Copiar código
+            </button>
+          </div>
+        </div>
+        
+        <!-- Footer -->
+        <p class="text-[10px] text-gray-600 mt-6">
+          Al suscribirte aceptas recibir emails promocionales. Puedes darte de baja cuando quieras.
+        </p>
+        
+        <!-- Skip link -->
+        <button 
+          id="popup-skip"
+          class="mt-4 text-xs text-gray-500 hover:text-gray-400 transition-colors underline"
+        >
+          No gracias, prefiero pagar precio completo
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script define:vars={{ discountCode, discountPercent, delayMs }}>
+  const popup = document.getElementById('first-visit-popup');
+  const backdrop = document.getElementById('popup-backdrop');
+  const content = document.getElementById('popup-content');
+  const closeBtn = document.getElementById('popup-close');
+  const skipBtn = document.getElementById('popup-skip');
+  const form = document.getElementById('popup-form');
+  const successDiv = document.getElementById('popup-success');
+  const copyBtn = document.getElementById('copy-code');
+  const submitBtn = document.getElementById('popup-submit');
+  
+  const STORAGE_KEY = 'noir-popup-shown';
+  const SUBSCRIPTION_KEY = 'noir-subscribed';
+  
+  function showPopup() {
+    if (!popup || !backdrop || !content) return;
+    
+    popup.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    
+    requestAnimationFrame(() => {
+      backdrop.classList.remove('opacity-0');
+      content.classList.remove('scale-95', 'opacity-0');
+      content.classList.add('scale-100', 'opacity-100');
+    });
+  }
+  
+  function hidePopup() {
+    if (!popup || !backdrop || !content) return;
+    
+    backdrop.classList.add('opacity-0');
+    content.classList.add('scale-95', 'opacity-0');
+    content.classList.remove('scale-100', 'opacity-100');
+    
+    setTimeout(() => {
+      popup.classList.add('hidden');
+      document.body.style.overflow = '';
+    }, 300);
+    
+    // Marcar como mostrado
+    localStorage.setItem(STORAGE_KEY, 'true');
+  }
+  
+  // Verificar si debe mostrarse
+  function shouldShowPopup() {
+    // No mostrar si ya se mostró o ya está suscrito
+    if (localStorage.getItem(STORAGE_KEY)) return false;
+    if (localStorage.getItem(SUBSCRIPTION_KEY)) return false;
+    return true;
+  }
+  
+  // Mostrar después del delay si cumple condiciones
+  if (shouldShowPopup()) {
+    setTimeout(showPopup, delayMs);
+  }
+  
+  // Event listeners
+  closeBtn?.addEventListener('click', hidePopup);
+  skipBtn?.addEventListener('click', hidePopup);
+  backdrop?.addEventListener('click', hidePopup);
+  
+  // Prevenir cierre al hacer click en el contenido
+  content?.addEventListener('click', (e) => e.stopPropagation());
+  
+  // Cerrar con ESC
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && popup && !popup.classList.contains('hidden')) {
+      hidePopup();
+    }
+  });
+  
+  // Form submit
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const emailInput = document.getElementById('popup-email');
+    const email = emailInput?.value?.trim();
+    
+    if (!email) return;
+    
+    // Deshabilitar botón
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'PROCESANDO...';
+    }
+    
+    try {
+      // Intentar guardar en Supabase
+      const { supabase } = await import('../lib/supabase.js');
+      
+      const { error } = await supabase
+        .from('newsletter_subscribers')
+        .insert([{ email, source: 'popup_discount' }]);
+      
+      if (error && error.code !== '23505') {
+        // Si no es error de duplicado, guardar en localStorage como fallback
+        const subscribers = JSON.parse(localStorage.getItem('newsletter_subscribers') || '[]');
+        if (!subscribers.includes(email)) {
+          subscribers.push(email);
+          localStorage.setItem('newsletter_subscribers', JSON.stringify(subscribers));
+        }
+      }
+      
+      // Marcar como suscrito
+      localStorage.setItem(SUBSCRIPTION_KEY, 'true');
+      localStorage.setItem('discount_code', discountCode);
+      
+      // Mostrar éxito
+      if (form && successDiv) {
+        form.classList.add('hidden');
+        successDiv.classList.remove('hidden');
+      }
+      
+      // También agregar el código a los válidos en checkout
+      const validCodes = JSON.parse(localStorage.getItem('user_discount_codes') || '[]');
+      if (!validCodes.includes(discountCode)) {
+        validCodes.push(discountCode);
+        localStorage.setItem('user_discount_codes', JSON.stringify(validCodes));
+      }
+      
+    } catch (err) {
+      console.error('Error subscribing:', err);
+      // Fallback a localStorage
+      const subscribers = JSON.parse(localStorage.getItem('newsletter_subscribers') || '[]');
+      if (!subscribers.includes(email)) {
+        subscribers.push(email);
+        localStorage.setItem('newsletter_subscribers', JSON.stringify(subscribers));
+      }
+      
+      localStorage.setItem(SUBSCRIPTION_KEY, 'true');
+      localStorage.setItem('discount_code', discountCode);
+      
+      if (form && successDiv) {
+        form.classList.add('hidden');
+        successDiv.classList.remove('hidden');
+      }
+    }
+  });
+  
+  // Copy code
+  copyBtn?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(discountCode);
+      copyBtn.textContent = '✓ Código copiado!';
+      setTimeout(() => {
+        copyBtn.textContent = '📋 Copiar código';
+      }, 2000);
+    } catch (err) {
+      // Fallback
+      const textArea = document.createElement('textarea');
+      textArea.value = discountCode;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      copyBtn.textContent = '✓ Código copiado!';
+      setTimeout(() => {
+        copyBtn.textContent = '📋 Copiar código';
+      }, 2000);
+    }
+  });
+</script>
+
